@@ -75,7 +75,9 @@ def smart_truncate(
     """Historical public truncation behavior, including character-set stripping.
 
     Zero means unlimited; negative limits retain Python slicing semantics.
-    An empty separator raises ValueError, as in the legacy implementation.
+    An empty separator raises ValueError only on the word-boundary path
+    (word_boundary=True and the string at least max_length long), as in the
+    legacy implementation; otherwise it is a plain cut.
     """
     string = string.strip(separator)
     if not max_length:
