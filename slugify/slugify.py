@@ -164,11 +164,13 @@ def _custom_regex(regex_pattern: re.Pattern[str] | str | None) -> re.Pattern[str
     """Return a caller pattern, or None when the default filter should run.
 
     None and '' keep the historical default. A compiled pattern is always
-    truthy, so an empty ``re.compile('')`` is detected from its source.
+    truthy, so an empty string source (``re.compile('')``) is detected from
+    its pattern text. Empty-matching sources that are not empty, such as
+    ``(?:)``, stay caller patterns. A bytes pattern is not that empty string.
     """
     if not regex_pattern:
         return None
-    if isinstance(regex_pattern, re.Pattern) and not regex_pattern.pattern:
+    if isinstance(regex_pattern, re.Pattern) and regex_pattern.pattern == '':
         return None
     return regex_pattern
 

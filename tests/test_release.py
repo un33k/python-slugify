@@ -395,6 +395,12 @@ class ModernArgumentValidationTests(unittest.TestCase):
             slugify('नमस्ते दुनिया', allow_unicode=True),
         )
         self.assertEqual(slugify('a_b', regex_pattern=re.compile(r'[^a-z_]+')), 'a_b')
+        # Empty match, non-empty source: the caller asked for that pattern.
+        self.assertNotEqual(slugify(text, regex_pattern=re.compile('(?:)')), 'hello-world')
+        # A bytes pattern is not an empty string source, so it still errors.
+        for pattern in (re.compile(b''), re.compile(b'x')):
+            with self.assertRaises(TypeError):
+                slugify(text, regex_pattern=pattern)
         # Frozen legacy still applies a compiled empty pattern.
         self.assertEqual(
             public_slugify(text, algorithm='legacy', regex_pattern=re.compile(''), allow_unicode=True),
