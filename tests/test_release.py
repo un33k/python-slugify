@@ -384,6 +384,27 @@ class ModernArgumentValidationTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             slugify('Hello World', separator=None)
 
+    def test_empty_compiled_regex_uses_default_filter(self):
+        # Issue #219: re.compile('') is truthy, but its source is empty.
+        text = 'hello world'
+        for pattern in (None, '', re.compile(''), re.compile('', re.IGNORECASE)):
+            self.assertEqual(slugify(text, regex_pattern=pattern, allow_unicode=True), 'hello-world')
+            self.assertEqual(slugify(text, regex_pattern=pattern), 'hello-world')
+        self.assertEqual(
+            slugify('नमस्ते दुनिया', regex_pattern=re.compile(''), allow_unicode=True),
+            slugify('नमस्ते दुनिया', allow_unicode=True),
+        )
+        self.assertEqual(slugify('a_b', regex_pattern=re.compile(r'[^a-z_]+')), 'a_b')
+        # Frozen legacy still applies a compiled empty pattern.
+        self.assertEqual(
+            public_slugify(text, algorithm='legacy', regex_pattern=re.compile(''), allow_unicode=True),
+            'h-e-l-l-o- -w-o-r-l-d',
+        )
+        self.assertEqual(
+            public_slugify(text, algorithm='legacy', regex_pattern='', allow_unicode=True),
+            'hello-world',
+        )
+
     def test_modern_accepts_valid_int_max_length(self):
         self.assertEqual(slugify('Hello World', max_length=5), 'hello')
 

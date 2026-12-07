@@ -160,6 +160,19 @@ def _modern_truncate(text: str, max_length: int, word_boundary: bool, separator:
     return ''.join(parts)
 
 
+def _custom_regex(regex_pattern: re.Pattern[str] | str | None) -> re.Pattern[str] | str | None:
+    """Return a caller pattern, or None when the default filter should run.
+
+    None and '' keep the historical default. A compiled pattern is always
+    truthy, so an empty ``re.compile('')`` is detected from its source.
+    """
+    if not regex_pattern:
+        return None
+    if isinstance(regex_pattern, re.Pattern) and not regex_pattern.pattern:
+        return None
+    return regex_pattern
+
+
 def _modern_slugify(
     text: str | bytes | bytearray,
     entities: bool,
@@ -209,8 +222,9 @@ def _modern_slugify(
         text = text.lower()
     text = QUOTE_PATTERN.sub('', text)
     text = NUMBERS_PATTERN.sub('', text)
-    if regex_pattern:
-        text = re.sub(regex_pattern, DEFAULT_SEPARATOR, text)
+    pattern = _custom_regex(regex_pattern)
+    if pattern:
+        text = re.sub(pattern, DEFAULT_SEPARATOR, text)
     elif allow_unicode:
         text = _replace_disallowed_unicode(text)
     else:
@@ -255,7 +269,8 @@ def slugify(
     Bytes and bytearray are decoded as UTF-8, ignoring invalid bytes.
     replacements are ordered literal rules, before and after cleanup by default;
     replacement_stage selects 'pre', 'post' or 'both'. Post rules are unfiltered.
-    regex_pattern matches disallowed characters; stopwords match internal words.
+    regex_pattern matches disallowed characters. An empty string, or on modern an
+    empty compiled pattern, keeps the default filter. stopwords match internal words.
     allow_unicode uses NFKC without transliteration. backend='auto' prefers
     installed Unidecode, falling back to text-unidecode; explicit choices do not
     fall back. All new controls are keyword-only.
