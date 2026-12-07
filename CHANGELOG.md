@@ -1,5 +1,8 @@
 ## Unreleased
 
+## 9.2.1
+
+- Modern mode only: an empty compiled `regex_pattern` (`re.compile('')`) keeps the default filter, matching an empty string. Legacy output is unchanged (adrianocortezz, #219).
 - Docs: an empty `smart_truncate` separator raises `ValueError` only on the word-boundary path; otherwise it is a plain cut. README and legacy docstring corrected, behavior unchanged (reported by Arden).
 
 ## 9.2.0
