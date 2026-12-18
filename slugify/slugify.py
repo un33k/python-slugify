@@ -151,6 +151,14 @@ def _modern_truncate(text: str, max_length: int, word_boundary: bool, separator:
         remaining = max_length - length - len(delimiter)
         if remaining <= 0:
             break
+        if remaining < len(word):
+            # A cut must not split a grapheme cluster (#222): if the first
+            # dropped char is a combining mark, the last kept char would
+            # lose it, so drop the whole cluster instead.
+            while remaining > 0 and _is_combining_mark(word[remaining]):
+                remaining -= 1
+            if remaining == 0:
+                break
         # A cut must not leave an invisible joiner dangling at the end.
         parts.append(delimiter + word[:remaining].rstrip(''.join(WORD_JOINERS)))
         length += len(delimiter) + min(len(word), remaining)

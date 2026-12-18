@@ -44,6 +44,14 @@ class ModernCombiningMarkTests(unittest.TestCase):
         self.assertEqual(modern('a \u0301 b'), 'a-b')
         self.assertEqual(modern('1\ufe0f\u20e3 go'), '1-go')  # Keycap emoji.
 
+    def test_hard_cut_does_not_split_a_combining_cluster(self):
+        # Issue #222: the cut drops the incomplete syllable instead of
+        # keeping the base consonant without its virama.
+        self.assertEqual(modern('தமிழ்', max_length=4), 'தமி')
+        self.assertEqual(modern('தமிழ்', max_length=5), 'தமிழ்')
+        self.assertEqual(modern('தமிழ்', max_length=2), 'த')
+        self.assertEqual(modern('नमस्ते', max_length=3), 'नम')
+
     def test_hard_cut_does_not_end_with_a_joiner(self):
         self.assertEqual(modern('ශ්\u200dරී', max_length=2), 'ශ්')
 
