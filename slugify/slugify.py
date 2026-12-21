@@ -7,9 +7,9 @@ from html.entities import name2codepoint
 from importlib import import_module
 from typing import Literal
 
-from ._legacy import slugify as _legacy_slugify, smart_truncate
+from ._legacy import slugify as _legacy_slugify, truncate_smartly
 
-__all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage', 'Algorithm']
+__all__ = ['slugify', 'truncate_smartly', 'Backend', 'ReplacementStage', 'Algorithm']
 
 
 CHAR_ENTITY_PATTERN = re.compile(r'&(%s);' % '|'.join(name2codepoint))

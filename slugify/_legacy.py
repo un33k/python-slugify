@@ -65,7 +65,7 @@ def _transliterate(text: str, backend: Backend) -> str:
     return result
 
 
-def smart_truncate(
+def truncate_smartly(
     string: str,
     max_length: int = 0,
     word_boundary: bool = False,
@@ -159,5 +159,5 @@ def slugify(
             text = text.replace(old, new)
 
     if max_length > 0:
-        text = smart_truncate(text, max_length, word_boundary, DEFAULT_SEPARATOR, save_order)
+        text = truncate_smartly(text, max_length, word_boundary, DEFAULT_SEPARATOR, save_order)
     return text.replace(DEFAULT_SEPARATOR, separator) if separator != DEFAULT_SEPARATOR else text
