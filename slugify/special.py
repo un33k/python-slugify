@@ -9,7 +9,7 @@ def add_uppercase_char(char_list: list[tuple[str, str]]) -> list[tuple[str, str]
     insertions = []
     for item in char_list:
         char, xlate = item
-        upper_dict = char.upper(), xlate.capitalize()
+        upper_dict = char.upper(), xlate.upper()
         if upper_dict not in char_list and char != upper_dict[0]:
             insertions.append(upper_dict)
 
