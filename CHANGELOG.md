@@ -9,9 +9,10 @@
 - Decode HTML references once, so escaped references stay escaped: `&amp;#65;` gives `65`, not `a` (TULIP373, rangga-jakti, #223).
 - `max_length` no longer separates a letter from its combining marks (Unicode Mn/Mc): with `allow_unicode=True`, `தமிழ்` cut to 4 gives `தமி`, not `தமிழ`. A letter that does not fit with its marks is dropped (yuqiuchen123, #222; MoondaLunar, #224; 1915rising, #230).
 - A `max_length` cut at a word holding only zero-width joiners, which a post replacement can create, no longer leaves a trailing separator: `a`, not `a-`.
-- Drop invisible characters that carry no spelling (soft hyphen, word joiner, direction marks, BOM, variation selectors and similar) with every backend and in Unicode mode: `foobar` with a hidden U+2060 inside gives `foobar`, not `foo-bar`. ZWNJ/ZWJ handling is unchanged, and a zero-width space (U+200B) separates words with every backend, now including AnyASCII. A custom `regex_pattern` with `allow_unicode=True` still sees these characters (rahul05ranjan, #221).
-- Command line: add `--version`, report an invalid `--regex-pattern` as a usage error (exit status 2), ignore undecodable bytes on `--stdin`, and exit quietly when interrupted while reading it, instead of showing tracebacks.
-- Public `smart_truncate` is unchanged. Callers already using `algorithm='modern'` keep the same rules, plus the entity, `max_length` and invisible character fixes above.
+- Drop invisible characters that carry no spelling (soft hyphen, word joiner, direction marks, BOM, variation selectors and similar) with every backend and in Unicode mode: `foobar` with a hidden U+2060 inside gives `foobar`, not `foo-bar`. Unicode mode keeps the invisible controls that affect spelling inside words: ZWNJ/ZWJ, the combining grapheme joiner, Mongolian variation selectors and, new in this release, the Mongolian vowel separator. A zero-width space (U+200B) separates words with every backend, now including AnyASCII. A custom `regex_pattern` with `allow_unicode=True` still sees these characters (rahul05ranjan, #221).
+- With `allow_unicode=True`, normalize after lowercasing, so a letter such as `J` with a caron gives the composed `ǰ` and slugifying the result again does not change it.
+- Command line: add `--version`, report an invalid `--regex-pattern` as a usage error (exit status 2), skip bytes on `--stdin` that are invalid in the environment's encoding, and exit quietly when interrupted while reading it, instead of showing tracebacks.
+- Public `smart_truncate` is unchanged. Callers already using `algorithm='modern'` keep the same rules, plus the entity, `max_length`, invisible character and normalization fixes above.
 
 ## 9.2.1
 

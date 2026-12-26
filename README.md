@@ -130,7 +130,8 @@ assert slugify('Baby’s shoes', replacements=[('’', '-')], replacement_stage=
 `CYRILLIC`, `GERMAN`, `GREEK`, and their combined `PRE_TRANSLATIONS` are optional substitution lists,
 not automatically applied locale rules. `allow_unicode=True` can normalize compatibility jamo, and does not preserve emoji by default.
 Invisible characters without spelling value, such as soft hyphens, word joiners and variation selectors, are dropped;
-a zero-width space separates words. With `allow_unicode=True`, a custom `regex_pattern` decides about them instead.
+a zero-width space separates words. Unicode mode keeps controls that affect spelling inside words (ZWNJ/ZWJ, the combining
+grapheme joiner, Mongolian vowel separator and variation selectors). With `allow_unicode=True`, a custom `regex_pattern` decides about them instead.
 Disable all three entity flags if encoded markup should not be decoded.
 Empty input, whitespace, or entirely filtered content can yield an empty string; callers choose an appropriate fallback.
 

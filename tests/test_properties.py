@@ -1,4 +1,4 @@
-"""Promises that must hold for any text, checked on reproducible random input."""
+"""Expected properties with default rules, sampled on reproducible random input (not a proof)."""
 import random
 import re
 
@@ -37,6 +37,12 @@ def test_slugifying_a_slug_changes_nothing(unicode):
     for text in random_texts(2):
         slug = slugify(text, allow_unicode=unicode)
         assert slugify(slug, allow_unicode=unicode) == slug, ascii(text)
+
+
+def test_lowercase_letters_are_composed_with_their_marks():
+    # 'J' + caron has no composed form, 'j' + caron does.
+    assert slugify('J\u030c', allow_unicode=True) == '\u01f0'
+    assert slugify('J\u030c', allow_unicode=True, lowercase=False) == 'J\u030c'
 
 
 @pytest.mark.parametrize('unicode', (False, True))

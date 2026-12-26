@@ -3,7 +3,7 @@ import unicodedata
 import unittest
 
 from slugify import slugify
-from slugify.slugify import _replace_disallowed_unicode
+from slugify.slugify import WORD_JOINERS, _replace_disallowed_unicode
 
 
 def unicode_slug(text, **kwargs):
@@ -65,7 +65,7 @@ class CombiningMarkTests(unittest.TestCase):
         sample: dict = {}
         for char in everything[::7]:
             chars = sample.setdefault(unicodedata.category(char), [])
-            if len(chars) < 40 and char not in '\u200c\u200d':
+            if len(chars) < 40 and char not in WORD_JOINERS:
                 chars.append(char)
         sample.pop('Mn', None)
         sample.pop('Mc', None)

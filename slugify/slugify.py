@@ -21,16 +21,20 @@ DISALLOWED_UNICODE_CHARS_PATTERN = re.compile(r'[\W_]+')
 DUPLICATE_DASH_PATTERN = re.compile(r'-{2,}')
 NUMBERS_PATTERN = re.compile(r'(?<=\d),(?=\d)')
 DEFAULT_SEPARATOR = '-'
-# Zero-width non-joiner/joiner: spelling-significant inside words in Indic,
-# Sinhala and Persian text (e.g. Sinhala "ශ්‍රී"), invisible noise elsewhere.
-WORD_JOINERS = frozenset('\u200c\u200d')
-# Invisible characters that carry no spelling: soft hyphen, grapheme joiner,
-# direction marks, word joiner, BOM, variation selectors, tags. Backends disagree
-# on them (dropped, a break, or even visible letters), so drop them up front.
-# Not listed: ZWNJ/ZWJ (above) and Mongolian variation selectors, kept as marks.
+# Zero-width non-joiner/joiner and Mongolian vowel separator: spelling-significant
+# inside words in Indic, Sinhala, Persian and Mongolian text (e.g. Sinhala "ශ්‍රී"),
+# invisible noise elsewhere.
+WORD_JOINERS = frozenset('\u200c\u200d\u180e')
+# Invisible characters that carry no spelling: soft hyphen, direction marks, word
+# joiner, BOM, variation selectors, tags. Backends disagree on them (dropped, a
+# break, or even visible letters), so drop them up front.
 INVISIBLE_PATTERN = re.compile(
-    '[\u00ad\u034f\u061c\u180e\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff'
+    '[\u00ad\u061c\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff'
     '\U000e0001\U000e0020-\U000e007f\U000e0100-\U000e01ef]+')
+# Invisible but meaningful in their scripts: the word joiners above, the combining
+# grapheme joiner (it fixes the order of marks) and Mongolian variation selectors.
+# Unicode mode keeps them inside words; they have no ASCII equivalent.
+SCRIPT_CONTROLS_PATTERN = re.compile('[\u034f\u180b-\u180f\u200c\u200d]+')
 # Unlike those, a zero-width space marks a word boundary (e.g. Thai, Khmer).
 ZERO_WIDTH_SPACE = '\u200b'
 # Python's \w excludes nonspacing/spacing combining marks (Mn/Mc), which split
@@ -73,9 +77,11 @@ def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool
     return ENTITY_PATTERN.sub(decode, text)
 
 
-def _drop_invisible(text: str) -> str:
+def _drop_invisible(text: str, allow_unicode: bool) -> str:
     if text.isascii():
         return text
+    if not allow_unicode:
+        text = SCRIPT_CONTROLS_PATTERN.sub('', text)
     return INVISIBLE_PATTERN.sub('', text).replace(ZERO_WIDTH_SPACE, ' ')
 
 
@@ -107,8 +113,8 @@ def _is_combining_mark(char: str) -> bool:
 def _replace_disallowed_unicode(text: str) -> str:
     """Unicode-mode filter: [\\W_]+ -> '-', but keep words whole.
 
-    A combining mark is a word character when it continues a word; a ZWNJ/ZWJ
-    is kept only between word parts. Identical to the plain [\\W_]+ filter
+    A combining mark is a word character when it continues a word; a word joiner
+    (WORD_JOINERS) is kept only between word parts. Identical to the plain [\\W_]+ filter
     for text without combining marks or joiners.
     """
     if text.isascii():  # No marks or joiners possible: keep the fast C regex path.
@@ -312,15 +318,16 @@ def slugify(
     pattern = _custom_regex(regex_pattern)
     # A custom Unicode filter decides for itself, e.g. to keep emoji sequences.
     if not (allow_unicode and pattern):
-        text = _drop_invisible(text)
+        text = _drop_invisible(text, allow_unicode)
     text = QUOTE_PATTERN.sub(DEFAULT_SEPARATOR, text)
     if allow_unicode:
         text = unicodedata.normalize('NFKC', text)
     else:
         text = _transliterate(unicodedata.normalize('NFKD', text), backend)
-    text = unicodedata.normalize('NFKC' if allow_unicode else 'NFKD', text)
     if lowercase:
         text = text.lower()
+    # After lowercasing: J + caron has no composed form, but j + caron does.
+    text = unicodedata.normalize('NFKC' if allow_unicode else 'NFKD', text)
     text = QUOTE_PATTERN.sub('', text)
     text = NUMBERS_PATTERN.sub('', text)
     if pattern:

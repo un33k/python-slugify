@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import io
 import re
 import sys
@@ -78,8 +79,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         args.input_string = " ".join(args.input_string)
     elif args.stdin:
         if isinstance(sys.stdin, io.TextIOWrapper):
-            # Ignore undecodable bytes, as slugify() does for bytes input.
-            sys.stdin.reconfigure(errors='ignore')
+            # Skip bytes that are invalid in the environment's encoding, which
+            # stays in charge. A stream already being read cannot be changed.
+            with contextlib.suppress(io.UnsupportedOperation):
+                sys.stdin.reconfigure(errors='ignore')
         args.input_string = sys.stdin.read()
 
     if not args.input_string:

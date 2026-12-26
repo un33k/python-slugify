@@ -49,6 +49,8 @@ Unicode mode keeps combining marks inside words, and iterators are read once.
 | `a x bb`, post replacement of `x` with a zero-width joiner, max_length 3 | `a-` | `a` |
 | `foobar` with a hidden word joiner (U+2060) after `foo`, text-unidecode or allow_unicode | `foo-bar` | `foobar` |
 | `foobar` with a zero-width space (U+200B) after `foo`, AnyASCII | `foobar` | `foo-bar` |
+| Mongolian word with a vowel separator (U+180E), allow_unicode | split in two | kept whole |
+| `J` + combining caron, allow_unicode | `j` + combining caron | composed `ǰ` |
 
 ## Also removed
 
