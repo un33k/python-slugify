@@ -154,6 +154,18 @@ class ReleaseRegressionTests(unittest.TestCase):
                 self.assertEqual(slugify('a ' + encoded + ' b', allow_unicode=unicode),
                                  slugify('a ' + literal + ' b', allow_unicode=unicode))
 
+    def test_apostrophe_references_match_literal_input(self):
+        for quote in ("'", '&apos;', '&#39;', '&#x27;'):
+            with self.subTest(quote=quote):
+                self.assertEqual(slugify(f'Tom{quote}s Diner'), 'tom-s-diner')
+
+    def test_apos_requires_modern_named_entity_decoding(self):
+        text = 'Tom&apos;s Diner'
+        self.assertEqual(slugify(text, entities=False), 'tom-apos-s-diner')
+        self.assertEqual(slugify('Tom&amp;apos;s Diner'), 'tom-apos-s-diner')
+        self.assertEqual(public_slugify(text), 'tom-apos-s-diner')
+        self.assertEqual(public_slugify(text, algorithm='legacy'), 'tom-apos-s-diner')
+
     def test_invalid_entities_do_not_cancel_neighbors(self):
         for unicode, letter in ((False, 'z'), (True, 'ž')):
             for invalid, expected in (('&#99999999999999999999;', '99999999999999999999'),

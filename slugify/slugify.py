@@ -12,7 +12,9 @@ from ._legacy import slugify as _legacy_slugify, smart_truncate
 __all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage', 'Algorithm']
 
 
-CHAR_ENTITY_PATTERN = re.compile(r'&(%s);' % '|'.join(name2codepoint))
+# HTML 4 omits the XML and HTML5 apostrophe. Keep the shared table intact for legacy.
+ENTITY_CODEPOINTS = name2codepoint | {'apos': ord("'")}
+CHAR_ENTITY_PATTERN = re.compile(r'&(%s);' % '|'.join(ENTITY_CODEPOINTS))
 DECIMAL_PATTERN = re.compile(r'&#(\d+);')
 MODERN_HEX_PATTERN = re.compile(r'&#[xX]([\da-fA-F]+);')
 QUOTE_PATTERN = re.compile(r"[']+")
@@ -46,7 +48,7 @@ def _numeric_reference(match: re.Match[str], base: int) -> str:
 
 def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool) -> str:
     if entities:
-        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(name2codepoint[m.group(1)]), text)
+        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(ENTITY_CODEPOINTS[m.group(1)]), text)
     if decimal:
         text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)
     if hexadecimal:
