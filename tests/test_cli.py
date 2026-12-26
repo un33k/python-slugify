@@ -5,7 +5,7 @@ import sys
 import pytest
 
 from slugify import __version__
-from slugify.__main__ import parse_args
+from slugify.__main__ import main, parse_args
 
 
 def run(*args):
@@ -35,6 +35,24 @@ def test_invalid_regex_exits_before_slugifying(capsys):
         parse_args(['slugify', '--regex-pattern', '[', 'a b'])
     assert raised.value.code == 2
     assert 'invalid regular expression' in capsys.readouterr().err
+
+
+def test_stdin_ignores_undecodable_bytes():
+    result = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'slugify', '--stdin'],
+                            input=b'caf\xff\xc3\xa9 bar', capture_output=True)
+    assert (result.returncode, result.stdout.split(), result.stderr) == (0, [b'cafe-bar'], b'')
+
+
+def test_interrupt_while_reading_stdin_has_no_traceback(monkeypatch, capsys):
+    class Interrupted:
+        def read(self):
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(sys, 'stdin', Interrupted())
+    with pytest.raises(SystemExit) as raised:
+        main(['slugify', '--stdin'])
+    assert raised.value.code == -1
+    assert capsys.readouterr() == ('', '')
 
 
 def test_valid_and_empty_regex_still_work():

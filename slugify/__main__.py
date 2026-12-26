@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import re
 import sys
 from typing import Any
@@ -76,6 +77,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     if args.input_string:
         args.input_string = " ".join(args.input_string)
     elif args.stdin:
+        if isinstance(sys.stdin, io.TextIOWrapper):
+            # Ignore undecodable bytes, as slugify() does for bytes input.
+            sys.stdin.reconfigure(errors='ignore')
         args.input_string = sys.stdin.read()
 
     if not args.input_string:
@@ -112,13 +116,13 @@ def main(argv: list[str] | None = None) -> None:
     """ Run this program """
     if argv is None:
         argv = sys.argv
-    args = parse_args(argv)
-    params = slugify_params(args)
-    if hasattr(args, 'algorithm'):
-        # stderr only, so piped slugs stay clean.
-        print('slugify: warning: the legacy algorithm was removed in 10.0.0; --algorithm is a no-op. '
-              'For the old output, pin python-slugify<10', file=sys.stderr)
     try:
+        args = parse_args(argv)  # Reads stdin, so it can be interrupted too.
+        params = slugify_params(args)
+        if hasattr(args, 'algorithm'):
+            # stderr only, so piped slugs stay clean.
+            print('slugify: warning: the legacy algorithm was removed in 10.0.0; --algorithm is a no-op. '
+                  'For the old output, pin python-slugify<10', file=sys.stderr)
         print(slugify(**params))
     except KeyboardInterrupt:
         sys.exit(-1)

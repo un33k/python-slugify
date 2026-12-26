@@ -47,6 +47,8 @@ Unicode mode keeps combining marks inside words, and iterators are read once.
 | `&amp;#65;` (escaped, so it means the text `&#65;`) | `a` | `65` |
 | `தமிழ்`, allow_unicode, max_length 4 | `தமிழ` (a different letter) | `தமி` |
 | `a x bb`, post replacement of `x` with a zero-width joiner, max_length 3 | `a-` | `a` |
+| `foobar` with a hidden word joiner (U+2060) after `foo`, text-unidecode or allow_unicode | `foo-bar` | `foobar` |
+| `foobar` with a zero-width space (U+200B) after `foo`, AnyASCII | `foobar` | `foo-bar` |
 
 ## Also removed
 

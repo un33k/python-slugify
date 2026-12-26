@@ -34,6 +34,7 @@ These people reported, confirmed or proposed fixes that are part of 10.0.0:
 - [@TULIP373](https://github.com/TULIP373) and [@rangga-jakti](https://github.com/rangga-jakti): decoding escaped references once (#223)
 - [@yuqiuchen123](https://github.com/yuqiuchen123), [@MoondaLunar](https://github.com/MoondaLunar) and
   [@1915rising](https://github.com/1915rising): keeping letters and their marks together (#222, #224, #230)
+- [@rahul05ranjan](https://github.com/rahul05ranjan): invisible characters turning into hyphens (#221)
 
 Earlier contributors are credited in the [changelog](CHANGELOG.md).
 

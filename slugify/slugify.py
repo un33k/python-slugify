@@ -24,6 +24,15 @@ DEFAULT_SEPARATOR = '-'
 # Zero-width non-joiner/joiner: spelling-significant inside words in Indic,
 # Sinhala and Persian text (e.g. Sinhala "ශ්‍රී"), invisible noise elsewhere.
 WORD_JOINERS = frozenset('\u200c\u200d')
+# Invisible characters that carry no spelling: soft hyphen, grapheme joiner,
+# direction marks, word joiner, BOM, variation selectors, tags. Backends disagree
+# on them (dropped, a break, or even visible letters), so drop them up front.
+# Not listed: ZWNJ/ZWJ (above) and Mongolian variation selectors, kept as marks.
+INVISIBLE_PATTERN = re.compile(
+    '[\u00ad\u034f\u061c\u180e\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff'
+    '\U000e0001\U000e0020-\U000e007f\U000e0100-\U000e01ef]+')
+# Unlike those, a zero-width space marks a word boundary (e.g. Thai, Khmer).
+ZERO_WIDTH_SPACE = '\u200b'
 # Python's \w excludes nonspacing/spacing combining marks (Mn/Mc), which split
 # Devanagari, Tamil, Bengali, Thai, Arabic, Hebrew, etc. words apart.
 COMBINING_MARK_CATEGORIES = frozenset(('Mn', 'Mc'))
@@ -62,6 +71,12 @@ def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool
         return match.group(0)
 
     return ENTITY_PATTERN.sub(decode, text)
+
+
+def _drop_invisible(text: str) -> str:
+    if text.isascii():
+        return text
+    return INVISIBLE_PATTERN.sub('', text).replace(ZERO_WIDTH_SPACE, ' ')
 
 
 def _transliterate(text: str, backend: Backend) -> str:
@@ -294,6 +309,10 @@ def slugify(
             text = text.replace(old, new)
 
     text = _decode_entities(text, entities, decimal, hexadecimal)
+    pattern = _custom_regex(regex_pattern)
+    # A custom Unicode filter decides for itself, e.g. to keep emoji sequences.
+    if not (allow_unicode and pattern):
+        text = _drop_invisible(text)
     text = QUOTE_PATTERN.sub(DEFAULT_SEPARATOR, text)
     if allow_unicode:
         text = unicodedata.normalize('NFKC', text)
@@ -304,7 +323,6 @@ def slugify(
         text = text.lower()
     text = QUOTE_PATTERN.sub('', text)
     text = NUMBERS_PATTERN.sub('', text)
-    pattern = _custom_regex(regex_pattern)
     if pattern:
         text = re.sub(pattern, DEFAULT_SEPARATOR, text)
     elif allow_unicode:

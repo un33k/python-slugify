@@ -11,6 +11,7 @@ def check_goldens():
         ('a&eacute;b', {}, 'aeb'),
         ('Tom&apos;s', {}, 'tom-s'),
         ('&amp;#65;', {}, '65'),
+        ('foo\u2060bar', {}, 'foobar'),
         ('தமிழ்', {'allow_unicode': True, 'max_length': 4}, 'தமி'),
         ('a&#20320;b', {}, 'ani-b'),
         ('xylophone x', {'separator': 'x', 'max_length': 100}, 'xylophonexx'),
