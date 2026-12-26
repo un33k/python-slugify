@@ -26,6 +26,17 @@ issue that only asks for a private contact, and we'll follow up.
   backend you use (`text-unidecode`, `Unidecode`, or `anyascii`).
 - Whether it affects slugs you have already stored.
 
+## Thank you
+
+These people reported, confirmed or proposed fixes that are part of 10.0.0:
+
+- [@macl-p1](https://github.com/macl-p1) and [@jianguo1115](https://github.com/jianguo1115): decoding `&apos;` (#229, #231)
+- [@TULIP373](https://github.com/TULIP373) and [@rangga-jakti](https://github.com/rangga-jakti): decoding escaped references once (#223)
+- [@yuqiuchen123](https://github.com/yuqiuchen123), [@MoondaLunar](https://github.com/MoondaLunar) and
+  [@1915rising](https://github.com/1915rising): keeping letters and their marks together (#222, #224, #230)
+
+Earlier contributors are credited in the [changelog](CHANGELOG.md).
+
 ## For maintainers
 
 - Branch off `master` and open the pull request against `master`.
