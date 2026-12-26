@@ -1,5 +1,9 @@
 ## Unreleased
 
+## 10.0.1
+
+- Remove the retired `algorithm` argument from the `slugify()` signature, the command line help and the README. Calls and commands that still pass it keep running: any value is silently ignored, without the 10.0.0 warning. Slug output is unchanged.
+
 ## 10.0.0
 
 - **Breaking:** remove the legacy output pipeline. The rules 9.x called `modern` are now the only ones, so slugs from calls that relied on the default can change. To keep the old output, pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md).

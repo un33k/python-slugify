@@ -29,8 +29,8 @@ def test_slugify_signature():
         ('save_order', positional, False), ('stopwords', positional, ()), ('regex_pattern', positional, None),
         ('lowercase', positional, True), ('replacements', positional, ()), ('allow_unicode', positional, False),
         ('replacement_stage', keyword, 'both'), ('backend', keyword, 'auto'),
-        # 'legacy' in 9.x; None now means "not passed".
-        ('algorithm', keyword, None),
+        # Accepts the retired 9.x 'algorithm' argument without listing it.
+        ('kwargs', 'VAR_KEYWORD', inspect.Parameter.empty),
     ]
 
 

@@ -1,4 +1,4 @@
-"""Prove that the retired ``algorithm`` argument is a no-op apart from its warning.
+"""Prove that the retired ``algorithm`` argument is a silent no-op.
 
 Each call is compared with the same call without the argument: same slug, or
 same exception type and message. Options are built by factories because
@@ -35,7 +35,7 @@ class Hostile:
 VALUES = {
     'legacy': 'legacy', 'modern': 'modern', 'unknown': 'anything', 'uppercase': 'LEGACY',
     'empty': '', 'zero': 0, 'false': False, 'true': True, 'bytes': b'legacy',
-    'list': [], 'nan': float('nan'), 'object': object(), 'hostile': Hostile(),
+    'none': None, 'list': [], 'nan': float('nan'), 'object': object(), 'hostile': Hostile(),
 }
 
 # The first group is where 9.x legacy and modern output differed.
@@ -87,8 +87,7 @@ def assert_noop(value, make):
     expected, silent = outcome(**make())
     actual, caught = outcome(**make(), algorithm=value)
     assert actual == expected
-    assert silent == []
-    assert [item.category for item in caught] == [DeprecationWarning]
+    assert silent == caught == []
     return actual
 
 
@@ -128,6 +127,15 @@ def test_same_slug_for_every_installed_backend(backend):
         assert_same_slug(value, lambda: dict(text=text, backend=backend))
 
 
+@pytest.mark.parametrize('value', ('legacy', 'modern', None, '', ' ', 'foobar', 'MODERN', 0, 42, False, True, [], {}))
+def test_whatever_is_passed_is_silently_ignored(value):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')  # Any warning would fail the test.
+        assert slugify('Tom&apos;s Diner', algorithm=value) == 'tom-s-diner'
+        assert slugify('नमस्ते दुनिया', allow_unicode=True, algorithm=value) == 'नमस्ते-दुनिया'
+        assert slugify('one two three', max_length=7, separator='_', algorithm=value) == 'one_two'
+
+
 def test_legacy_no_longer_selects_legacy_output():
     # 9.x legacy gave 'ab', 'ae-b', 'x41' and split the Hindi word at its marks.
     for text, options, expected in (
@@ -136,33 +144,24 @@ def test_legacy_no_longer_selects_legacy_output():
         assert outcome(text=text, algorithm='legacy', **options)[0] == expected
 
 
-def test_warning_is_actionable_and_points_at_the_caller():
-    with pytest.warns(DeprecationWarning) as caught:
-        slugify('a', algorithm='legacy')
-    assert len(caught) == 1
-    message = str(caught[0].message)
-    for part in ('removed in python-slugify 10.0.0', 'no-op', 'python-slugify<10'):
-        assert part in message
-    assert caught[0].filename == __file__
+def test_argument_is_not_advertised(capsys):
+    assert 'algorithm' not in inspect.signature(slugify).parameters
+    assert 'algorithm' not in slugify.__doc__
+    with pytest.raises(SystemExit) as raised:
+        parse_args(['slugify', '--help'])
+    assert raised.value.code == 0
+    assert 'algorithm' not in capsys.readouterr().out
 
 
-def test_no_warning_without_the_argument_or_with_its_default():
-    with warnings.catch_warnings():
-        warnings.simplefilter('error')
-        assert slugify('a b') == slugify('a b', algorithm=None) == 'a-b'
+@pytest.mark.parametrize('extra', ({}, {'algorithm': 'legacy'}))
+def test_other_unknown_arguments_still_fail(extra):
+    with pytest.raises(TypeError, match=r"^slugify\(\) got an unexpected keyword argument 'seperator'$"):
+        slugify('a b', seperator='_', **extra)
 
 
-def test_warnings_as_errors_is_the_documented_exception():
-    with warnings.catch_warnings():
-        warnings.simplefilter('error')
-        with pytest.raises(DeprecationWarning):
-            slugify('a b', algorithm='modern')
-
-
-def test_signature_keeps_the_argument_optional_and_keyword_only():
-    parameter = inspect.signature(slugify).parameters['algorithm']
-    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
-    assert parameter.default is None
+def test_first_unknown_argument_is_reported_before_values_are_checked():
+    with pytest.raises(TypeError, match=r"^slugify\(\) got an unexpected keyword argument 'seperator'$"):
+        slugify('a b', algorithm='legacy', seperator='_', stopword=(), max_length='bad')
 
 
 def test_legacy_code_is_gone():
@@ -176,27 +175,40 @@ CLI_CASES = (
 )
 
 
-@pytest.mark.parametrize('value', ('legacy', 'modern', 'anything', ''))
+@pytest.mark.parametrize('value', ('legacy', 'modern', 'None', '', ' ', 'foobar', '42'))
 @pytest.mark.parametrize('args', CLI_CASES, ids=' '.join)
-def test_cli_flag_changes_only_stderr(args, value, capsys):
+def test_cli_flag_changes_nothing(args, value, capsys):
     flag = ['--algorithm', value]
     assert slugify_params(parse_args(['slugify', *flag, *args])) == slugify_params(parse_args(['slugify', *args]))
     main(['slugify', *args])
     plain = capsys.readouterr()
     main(['slugify', *flag, *args])
     flagged = capsys.readouterr()
-    assert flagged.out == plain.out
+    assert flagged == plain
     assert plain.err == ''
-    assert flagged.err.count('\n') == 1
-    assert '--algorithm is a no-op' in flagged.err
 
 
-def test_cli_process_keeps_stdout_and_exit_status():
+def test_cli_flag_accepts_a_value_that_looks_like_an_option(capsys):
+    main(['slugify', '--algorithm=--anything', 'a b'])
+    assert capsys.readouterr() == ('a-b\n', '')
+
+
+def test_cli_flag_without_a_value_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as raised:
+        main(['slugify', '--algorithm'])
+    assert raised.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    usage, error = captured.err.split('error:')
+    assert 'algorithm' not in usage
+    assert '--algorithm' in error
+
+
+def test_cli_process_is_identical_with_the_flag():
     def run(*args):
         return subprocess.run([sys.executable, '-m', 'slugify', *args, 'a&#39;b'],
                               capture_output=True, text=True)
 
     plain, flagged = run(), run('--algorithm', 'legacy')
     assert (plain.returncode, plain.stdout, plain.stderr) == (0, 'a-b\n', '')
-    assert (flagged.returncode, flagged.stdout) == (0, 'a-b\n')
-    assert '--algorithm is a no-op' in flagged.stderr
+    assert (flagged.returncode, flagged.stdout, flagged.stderr) == (0, 'a-b\n', '')
