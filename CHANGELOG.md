@@ -8,6 +8,7 @@
 - Decode `&apos;` like `&#39;`: `Tom&apos;s Diner` gives `tom-s-diner`, not `tom-apos-s-diner` (macl-p1, #229; jianguo1115, #231).
 - Decode HTML references once, so escaped references stay escaped: `&amp;#65;` gives `65`, not `a` (TULIP373, rangga-jakti, #223).
 - `max_length` no longer separates a letter from its combining marks: `தமிழ்` cut to 4 gives `தமி`, not `தமிழ`. A letter that does not fit with its marks is dropped (yuqiuchen123, #222; MoondaLunar, #224; 1915rising, #230).
+- Command line: add `--version`, and report an invalid `--regex-pattern` as a usage error (exit status 2) instead of a traceback.
 - Public `smart_truncate` is unchanged. Apart from the three fixes above, output is unchanged for callers already using `algorithm='modern'`.
 
 ## 9.2.1

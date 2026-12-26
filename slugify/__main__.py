@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from typing import Any
 
+from .__version__ import __version__
 from .slugify import slugify, DEFAULT_SEPARATOR
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Slug string")
+    # A fixed name: 'python -m slugify' would otherwise report '__main__.py'.
+    parser = argparse.ArgumentParser(prog='slugify', description="Slug string")
+    parser.add_argument('--version', action='version', version='python-slugify ' + __version__)
 
     input_group = parser.add_argument_group(description="Input")
     input_group.add_argument("input_string", nargs='*',
@@ -53,6 +57,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
     if args.input_string and args.stdin:
         parser.error("Input strings and --stdin cannot work together")
+
+    if args.regex_pattern:
+        try:
+            re.compile(args.regex_pattern)
+        except re.error as error:
+            parser.error("argument --regex-pattern: invalid regular expression: {}".format(error))
 
     if args.replacements:
         def split_check(repl: str) -> list[str]:

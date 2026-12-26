@@ -1,0 +1,29 @@
+"""Command line version and error reporting, run as a real process."""
+import subprocess
+import sys
+
+import pytest
+
+from slugify import __version__
+
+
+def run(*args):
+    return subprocess.run([sys.executable, '-m', 'slugify', *args], capture_output=True, text=True)
+
+
+def test_version():
+    result = run('--version')
+    assert (result.returncode, result.stdout, result.stderr) == (0, f'python-slugify {__version__}\n', '')
+
+
+@pytest.mark.parametrize('pattern', ('[', '(', '*a', '(?P<x'))
+def test_invalid_regex_is_a_usage_error(pattern):
+    result = run('--regex-pattern', pattern, 'a b')
+    assert (result.returncode, result.stdout) == (2, '')
+    assert 'slugify: error: argument --regex-pattern: invalid regular expression' in result.stderr
+    assert 'Traceback' not in result.stderr
+
+
+def test_valid_and_empty_regex_still_work():
+    assert run('--regex-pattern', '[^-a-z_]+', 'a_b c').stdout == 'a_b-c\n'
+    assert run('--regex-pattern', '', 'a_b c').stdout == 'a-b-c\n'

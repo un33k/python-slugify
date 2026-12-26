@@ -138,7 +138,7 @@ Custom regexes and post replacements can intentionally introduce punctuation; do
 
 ## Command line
 
-`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--algorithm` is a no-op that prints a warning to stderr.
+`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--version` prints the installed version. `--algorithm` is a no-op that prints a warning to stderr.
 Use `--` before text when supplying multi-valued options:
 
 ```sh

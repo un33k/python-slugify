@@ -21,13 +21,13 @@ from slugify.__main__ import main, parse_args, slugify_params
 class Hostile:
     """Raises if slugify compares, hashes, formats, tests or inspects it."""
 
-    def _fail(self, *args):
+    def _fail(self, *args):  # pragma: no cover - runs only if the no-op breaks
         raise AssertionError('slugify looked at the algorithm value')
 
     __eq__ = __ne__ = __hash__ = __bool__ = __str__ = __repr__ = _fail
     __len__ = __iter__ = __format__ = __call__ = _fail
 
-    def __getattr__(self, name):
+    def __getattr__(self, name):  # pragma: no cover - runs only if the no-op breaks
         self._fail()
 
 

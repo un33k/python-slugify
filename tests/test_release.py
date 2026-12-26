@@ -381,6 +381,9 @@ class TruncationCoverageTests(unittest.TestCase):
     def test_smart_truncate_word_boundary_without_separator(self):
         self.assertEqual(smart_truncate('abcdef', 3, True), 'abc')
 
+    def test_smart_truncate_skips_empty_and_oversized_words(self):
+        self.assertEqual(smart_truncate('a  b oversized', 5, True), 'a b')
+
     def test_word_boundary_hard_cut_without_separator(self):
         self.assertEqual(slugify('abcdef', max_length=3, word_boundary=True), 'abc')
 
