@@ -8,14 +8,13 @@ Unicode-aware slug generation for Python, with explicit transliteration choices.
 
 ## Quickstart
 
-**[Version 9.0.0 and later](https://github.com/un33k/python-slugify/releases) ship the modern algorithm.**
-Legacy behavior remains the default; use `algorithm='modern'` for the latest rules.
-See the [migration guide](docs/release-9/migration.md) before changing persisted URLs or keys.
+**Version 10 has one algorithm.** The legacy output pipeline was removed, and `algorithm` is now a no-op.
+Need the old output? Pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md) before upgrading.
 
-> **Do not use python-slugify to generate keys.** We keep the default output backward
-> compatible, but a slug is a readable label, not a repeatable or two-way key. It cannot be
-> turned back into the original text, and different texts can produce the same slug. Modern
-> output can change as it improves, and so can transliteration backends.
+> **Do not use python-slugify to generate keys.** A slug is a readable label, not a
+> repeatable or two-way key. It cannot be turned back into the original text, and different
+> texts can produce the same slug. Output can change between releases as it improves, and
+> so can transliteration backends.
 > Generate a slug once, store it, and use a separate unique ID as the key.
 > Never regenerate a slug to find existing data.
 
@@ -28,14 +27,9 @@ python -m pip install --upgrade python-slugify
 ```python
 from slugify import slugify
 
-# Use the modern algorithm for the latest rules.
-assert slugify("C'est déjà l'été.", algorithm='modern') == 'c-est-deja-l-ete'
-assert slugify('影師嗎', backend='text-unidecode', algorithm='modern') == 'ying-shi-ma'
-assert slugify('影師嗎', allow_unicode=True, algorithm='modern') == '影師嗎'
-
-# Calling slugify() without algorithm uses the legacy pipeline (the old default),
-# kept unchanged for backward compatibility.
 assert slugify("C'est déjà l'été.") == 'c-est-deja-l-ete'
+assert slugify('影師嗎', backend='text-unidecode') == 'ying-shi-ma'
+assert slugify('影師嗎', allow_unicode=True) == '影師嗎'
 ```
 
 ```sh
@@ -47,7 +41,7 @@ slugify --regex-pattern '[^-a-z0-9_]+' '___This is a test___'
 # ___this-is-a-test___
 ```
 
-The examples above require python-slugify 9.0.0 or later. Python 3.10 or newer is required.
+The examples in this README describe python-slugify 10. Python 3.10 or newer is required.
 
 ## Python support
 
@@ -56,10 +50,10 @@ The examples above require python-slugify 9.0.0 or later. Python 3.10 or newer i
 | 2.7–3.5 | below 5 |
 | 3.6 | 5–6 |
 | 3.7–3.9 | 7–8 (check each release's Requires-Python) |
-| 3.10+ | 9.x |
+| 3.10+ | 9–10 |
 
-The configured release-9 test matrix covers CPython 3.10–3.14 and PyPy 3.11.
-Configuration is not proof of a successful run; see [local verification](docs/release-9/verification.md).
+The configured test matrix covers CPython 3.10–3.14 and PyPy 3.11.
+Configuration is not proof of a successful run.
 Older applications can stay on a pinned 8.x release rather than upgrading Python or regenerating slugs immediately.
 
 ## Backends and installation
@@ -90,37 +84,33 @@ slugify(
     max_length=0, word_boundary=False, separator='-', save_order=False,
     stopwords=(), regex_pattern=None, lowercase=True, replacements=(),
     allow_unicode=False, *, replacement_stage='both', backend='auto',
-    algorithm='legacy',
+    algorithm=None,
 )
 ```
 
-- `algorithm`: `'legacy'` is the permanent default, preserving the historical output pipeline. `'modern'` explicitly opts into the changes below. Unknown values raise `ValueError`.
-
-  > **Note for contributors:** the legacy algorithm is frozen. Its behavior and output are intentionally kept as-is for backward compatibility, and we do **not** accept changes that alter legacy output — please do not open PRs to "fix" or "improve" legacy. All improvements target `algorithm='modern'`.
-
+- `algorithm`: a no-op since 10.0.0. Any value is accepted, and any value other than `None` emits a `DeprecationWarning`, so that calls written for 9.x keep running.
 - `text`: `str`, or UTF-8 `bytes`/`bytearray` (invalid bytes ignored). Other objects raise `TypeError`.
-- `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Legacy accepts lowercase `x`; modern accepts both `x` and `X` as specified by HTML. Legacy decodes after transliteration and numeric substitutions are all-or-nothing per reference kind. Modern decodes before transliteration and handles invalid references independently.
-- `max_length`: legacy budgets internal dashes before separator mapping, so wide separators can exceed the limit. Modern budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit.
+- `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Both `x` and `X` hexadecimal prefixes are accepted. Decoding happens once, before transliteration, so escaped references such as `&amp;#65;` stay escaped. Invalid references are handled independently. Named entities are the HTML 4 set plus `&apos;`.
+- `max_length`: must be an `int`. Budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit. A cut never separates a letter from its combining marks (Unicode Mn/Mc): a letter that does not fit with its marks is dropped, so a very small limit can give an empty slug.
 - `word_boundary`: prefer whole words; shorter later words can fill the budget. If none fit, use a hard cut.
 - `save_order`: with word boundaries, stop at the first oversized word instead of skipping it.
-- `separator`: literal emitted delimiter; may be empty or multiple characters. Existing dashes also map to this delimiter for compatibility. Modern truncation preserves word characters even when they match the output delimiter.
-- `stopwords`: iterable of whole normalized, internal dash-separated tokens. Matching is case-insensitive when `lowercase=True`; stopwords themselves are not transliterated. Legacy case-sensitive membership consumes iterators; modern snapshots them once.
-- `regex_pattern`: string or compiled regular expression matching **disallowed** characters, not allowed ones. It overrides default filtering. Empty strings retain historical default-pattern behavior. On modern, an empty compiled pattern does too; legacy still applies a compiled empty pattern.
+- `separator`: literal emitted delimiter; may be empty or multiple characters. Existing dashes also map to this delimiter. Truncation preserves word characters even when they match the output delimiter.
+- `stopwords`: iterable of whole normalized, internal dash-separated tokens. Matching is case-insensitive when `lowercase=True`; stopwords themselves are not transliterated. Iterators are read once.
+- `regex_pattern`: string or compiled regular expression matching **disallowed** characters, not allowed ones. It overrides default filtering. An empty string or empty compiled pattern keeps the default filter.
 - `lowercase`: apply `str.lower()`; false preserves case.
-- `replacements`: ordered iterable of `(old, new)` literal string rules. Legacy preserves iterator consumption across passes. Modern materializes outer and inner iterables once so generators behave like lists.
+- `replacements`: ordered iterable of `(old, new)` literal string rules. Outer and inner iterables are read once, so generators behave like lists.
 - `replacement_stage`: `both` preserves two passes; `pre` runs only before normalization; `post` runs after cleanup and stopword removal, before separator mapping and truncation. Post replacements are **not** re-sanitized. Replacements need not be idempotent.
-- `allow_unicode`: retain Unicode word characters after NFKC normalization, not exact original code points; default ASCII mode uses NFKD plus transliteration. Modern mode also keeps combining marks (vowel signs, viramas, harakat, niqqud) and in-word ZWNJ/ZWJ inside words, so `'नमस्ते दुनिया'` becomes `'नमस्ते-दुनिया'`; legacy splits words at those marks.
+- `allow_unicode`: retain Unicode word characters after NFKC normalization, not exact original code points; default ASCII mode uses NFKD plus transliteration. Combining marks (vowel signs, viramas, harakat, niqqud) and in-word ZWNJ/ZWJ stay inside words, so `'नमस्ते दुनिया'` becomes `'नमस्ते-दुनिया'`.
 - `backend`: select a backend from the table above. Ignored for transliteration in Unicode mode, but still validated.
 
 `smart_truncate(string, max_length=0, word_boundary=False, separator=' ', save_order=False)`
-is also public and retains legacy behavior: `str.strip(separator)` strips a character set, an empty separator raises `ValueError` only on the word-boundary path (`word_boundary=True` and the string at least `max_length` long; otherwise it is a plain cut), zero is unlimited, and negative limits retain slicing semantics. Modern slugify uses a separate private token-budget helper; it does not change this public function.
+is also public and unchanged from 9.x: `str.strip(separator)` strips a character set, an empty separator raises `ValueError` only on the word-boundary path (`word_boundary=True` and the string at least `max_length` long; otherwise it is a plain cut), zero is unlimited, and negative limits retain slicing semantics. `slugify` does not use it; its own `max_length` handling is separate.
 
 ```python
 from slugify import slugify
 
-assert slugify('a&#39;b') == 'ab'  # unchanged default
-assert slugify('a&#39;b', algorithm='modern') == 'a-b'
-assert slugify('xylophone x', separator='x', max_length=100, algorithm='modern') == 'xylophonexx'
+assert slugify('a&#39;b') == 'a-b'
+assert slugify('xylophone x', separator='x', max_length=100) == 'xylophonexx'
 ```
 
 ## Recipes and boundaries
@@ -129,16 +119,19 @@ assert slugify('xylophone x', separator='x', max_length=100, algorithm='modern')
 from slugify import slugify, GERMAN
 
 assert slugify('ÜBER', replacements=GERMAN, replacement_stage='pre') == 'ueber'
-assert slugify('a', replacements=[('a', 'aa')]) == 'aaaa'  # legacy two passes
+assert slugify('a', replacements=[('a', 'aa')]) == 'aaaa'  # two passes by default
 assert slugify('a', replacements=[('a', 'aa')], replacement_stage='pre') == 'aa'
 assert slugify('one two three four', max_length=12, word_boundary=True) == 'one-two-four'
 assert slugify('one two three four', max_length=12, word_boundary=True, save_order=True) == 'one-two'
-assert slugify('a b c', separator='---', max_length=5, algorithm='modern') == 'a---b'
+assert slugify('a b c', separator='---', max_length=5) == 'a---b'
 assert slugify('Baby’s shoes', replacements=[('’', '-')], replacement_stage='pre') == 'baby-s-shoes'
 ```
 
 `CYRILLIC`, `GERMAN`, `GREEK`, and their combined `PRE_TRANSLATIONS` are optional substitution lists,
 not automatically applied locale rules. `allow_unicode=True` can normalize compatibility jamo, and does not preserve emoji by default.
+Invisible characters without spelling value, such as soft hyphens, word joiners and variation selectors, are dropped;
+a zero-width space separates words. Unicode mode keeps controls that affect spelling inside words (ZWNJ/ZWJ, the combining
+grapheme joiner, Mongolian vowel separator and variation selectors). With `allow_unicode=True`, a custom `regex_pattern` decides about them instead.
 Disable all three entity flags if encoded markup should not be decoded.
 Empty input, whitespace, or entirely filtered content can yield an empty string; callers choose an appropriate fallback.
 
@@ -148,7 +141,7 @@ Custom regexes and post replacements can intentionally introduce punctuation; do
 
 ## Command line
 
-`slugify --help` and `python -m slugify --help` describe all options, including `--algorithm` (default `legacy`), `--backend` and `--replacement-stage`.
+`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--version` prints the installed version. `--algorithm` is a no-op that prints a warning to stderr.
 Use `--` before text when supplying multi-valued options:
 
 ```sh
@@ -170,9 +163,9 @@ tox
 
 The artifact check builds and installs both wheel and source archive in temporary environments outside the checkout.
 It never uploads or tags. Publishing requires a separate maintainer decision; there is no `setup.py publish` shortcut.
-See [migration and release notes](docs/release-9/migration.md), [review and draft replies](docs/release-9/recent-review.md),
-and the [historical review](docs/release-9/historical-review.md). Please consult the
-[contribution wiki](https://github.com/un33k/python-slugify/wiki/Python-Slugify-Wiki) before proposing changes.
+See the [version 10 migration guide](docs/release-10/migration.md), [version 9 notes](docs/release-9/migration.md), [review and draft replies](docs/release-9/recent-review.md),
+and the [historical review](docs/release-9/historical-review.md). Please read
+[CONTRIBUTING](CONTRIBUTING.md) before proposing changes.
 
 ## Licensing
 

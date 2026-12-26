@@ -17,7 +17,5 @@ assignees: ""
 
 **Would this change existing output?**
 
-python-slugify's default `legacy` output never changes, because deployed sites
-depend on the slugs it has already produced. New behavior has to sit behind the
-explicit `algorithm='modern'` opt-in. Say whether that's acceptable for your
-request.
+Output can improve between releases, but we want to know who a change affects.
+Include a few inputs with their current and expected slugs.

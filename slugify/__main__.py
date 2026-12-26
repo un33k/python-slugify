@@ -1,14 +1,20 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
+import re
 import sys
 from typing import Any
 
+from .__version__ import __version__
 from .slugify import slugify, DEFAULT_SEPARATOR
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Slug string")
+    # A fixed name: 'python -m slugify' would otherwise report '__main__.py'.
+    parser = argparse.ArgumentParser(prog='slugify', description="Slug string")
+    parser.add_argument('--version', action='version', version='python-slugify ' + __version__)
 
     input_group = parser.add_argument_group(description="Input")
     input_group.add_argument("input_string", nargs='*',
@@ -41,10 +47,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--allow-unicode", action='store_true', default=False,
                         help="Allow unicode characters")
 
-    parser.add_argument('--algorithm', choices=('legacy', 'modern'), default=argparse.SUPPRESS,
-                        help='Slug algorithm (legacy default; modern explicitly opts into changed output)')
+    parser.add_argument('--algorithm', default=argparse.SUPPRESS,
+                        help='No-op; accepted so that 9.x commands keep running')
     parser.add_argument('--backend', choices=('auto', 'text-unidecode', 'unidecode', 'anyascii'),
-                        default=argparse.SUPPRESS, help='Transliteration backend (auto preserves legacy preference)')
+                        default=argparse.SUPPRESS,
+                        help='Transliteration backend (auto prefers Unidecode when installed)')
     parser.add_argument('--replacement-stage', choices=('both', 'pre', 'post'), default=argparse.SUPPRESS,
                         help='Apply replacement rules before, after, or both sides of cleanup')
 
@@ -52,6 +59,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
     if args.input_string and args.stdin:
         parser.error("Input strings and --stdin cannot work together")
+
+    if args.regex_pattern:
+        try:
+            re.compile(args.regex_pattern)
+        except (re.error, OverflowError, RecursionError, ValueError) as error:
+            # Beyond re.error, huge repeat counts and deep nesting raise the others.
+            parser.error("argument --regex-pattern: invalid regular expression: {}".format(error))
 
     if args.replacements:
         def split_check(repl: str) -> list[str]:
@@ -64,6 +78,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     if args.input_string:
         args.input_string = " ".join(args.input_string)
     elif args.stdin:
+        if isinstance(sys.stdin, io.TextIOWrapper):
+            # Skip bytes that are invalid in the environment's encoding, which
+            # stays in charge. A stream already being read cannot be changed.
+            with contextlib.suppress(io.UnsupportedOperation):
+                sys.stdin.reconfigure(errors='ignore')
         args.input_string = sys.stdin.read()
 
     if not args.input_string:
@@ -88,7 +107,7 @@ def slugify_params(args: argparse.Namespace) -> dict[str, Any]:
         allow_unicode=args.allow_unicode
     )
     # Preserve historical parameter shape; omitted options use the API defaults.
-    for option in ('algorithm', 'backend', 'replacement_stage'):
+    for option in ('backend', 'replacement_stage'):
         if hasattr(args, option):
             params[option] = getattr(args, option)
     if args.regex_pattern is not None:
@@ -100,9 +119,13 @@ def main(argv: list[str] | None = None) -> None:
     """ Run this program """
     if argv is None:
         argv = sys.argv
-    args = parse_args(argv)
-    params = slugify_params(args)
     try:
+        args = parse_args(argv)  # Reads stdin, so it can be interrupted too.
+        params = slugify_params(args)
+        if hasattr(args, 'algorithm'):
+            # stderr only, so piped slugs stay clean.
+            print('slugify: warning: the legacy algorithm was removed in 10.0.0; --algorithm is a no-op. '
+                  'For the old output, pin python-slugify<10', file=sys.stderr)
         print(slugify(**params))
     except KeyboardInterrupt:
         sys.exit(-1)

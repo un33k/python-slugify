@@ -2,41 +2,55 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import warnings
 from collections.abc import Iterable
 from html.entities import name2codepoint
 from importlib import import_module
 from typing import Literal
 
-from ._legacy import slugify as _legacy_slugify, smart_truncate
-
 __all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage', 'Algorithm']
 
 
-CHAR_ENTITY_PATTERN = re.compile(r'&(%s);' % '|'.join(name2codepoint))
-DECIMAL_PATTERN = re.compile(r'&#(\d+);')
-MODERN_HEX_PATTERN = re.compile(r'&#[xX]([\da-fA-F]+);')
+# HTML 4 names, plus XML's fifth predefined entity, which HTML 4 lacks.
+NAMED_ENTITIES = {**name2codepoint, 'apos': ord("'")}
+ENTITY_PATTERN = re.compile(
+    r'&(?:(?P<name>%s)|#(?P<decimal>\d+)|#[xX](?P<hexadecimal>[\da-fA-F]+));' % '|'.join(NAMED_ENTITIES))
 QUOTE_PATTERN = re.compile(r"[']+")
 DISALLOWED_CHARS_PATTERN = re.compile(r'[^-a-zA-Z0-9]+')
 DISALLOWED_UNICODE_CHARS_PATTERN = re.compile(r'[\W_]+')
 DUPLICATE_DASH_PATTERN = re.compile(r'-{2,}')
 NUMBERS_PATTERN = re.compile(r'(?<=\d),(?=\d)')
 DEFAULT_SEPARATOR = '-'
-# Zero-width non-joiner/joiner: spelling-significant inside words in Indic,
-# Sinhala and Persian text (e.g. Sinhala "ශ්‍රී"), invisible noise elsewhere.
-WORD_JOINERS = frozenset('\u200c\u200d')
+# Zero-width non-joiner/joiner and Mongolian vowel separator: spelling-significant
+# inside words in Indic, Sinhala, Persian and Mongolian text (e.g. Sinhala "ශ්‍රී"),
+# invisible noise elsewhere.
+WORD_JOINERS = frozenset('\u200c\u200d\u180e')
+# Invisible characters that carry no spelling: soft hyphen, direction marks, word
+# joiner, BOM, variation selectors, tags. Backends disagree on them (dropped, a
+# break, or even visible letters), so drop them up front.
+INVISIBLE_PATTERN = re.compile(
+    '[\u00ad\u061c\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff'
+    '\U000e0001\U000e0020-\U000e007f\U000e0100-\U000e01ef]+')
+# Invisible but meaningful in their scripts: the word joiners above, the combining
+# grapheme joiner (it fixes the order of marks) and Mongolian variation selectors.
+# Unicode mode keeps them inside words; they have no ASCII equivalent.
+SCRIPT_CONTROLS_PATTERN = re.compile('[\u034f\u180b-\u180f\u200c\u200d]+')
+# Unlike those, a zero-width space marks a word boundary (e.g. Thai, Khmer).
+ZERO_WIDTH_SPACE = '\u200b'
 # Python's \w excludes nonspacing/spacing combining marks (Mn/Mc), which split
 # Devanagari, Tamil, Bengali, Thai, Arabic, Hebrew, etc. words apart.
 COMBINING_MARK_CATEGORIES = frozenset(('Mn', 'Mc'))
 
 Backend = Literal['auto', 'text-unidecode', 'unidecode', 'anyascii']
 ReplacementStage = Literal['both', 'pre', 'post']
+# Unused since 10.0.0; kept so that 9.x code importing it does not break.
 Algorithm = Literal['legacy', 'modern']
 
 
-def _numeric_reference(match: re.Match[str], base: int) -> str:
+def _numeric_reference(match: re.Match[str], digits: str, base: int) -> str:
     """Leave invalid references for ordinary filtering, independently of neighbors."""
     try:
-        value = int(match.group(1), base)
+        value = int(digits, base)
         if 0xD800 <= value <= 0xDFFF:
             return match.group(0)
         return chr(value)
@@ -45,13 +59,30 @@ def _numeric_reference(match: re.Match[str], base: int) -> str:
 
 
 def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool) -> str:
-    if entities:
-        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(name2codepoint[m.group(1)]), text)
-    if decimal:
-        text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)
-    if hexadecimal:
-        text = MODERN_HEX_PATTERN.sub(lambda m: _numeric_reference(m, 16), text)
-    return text
+    """Decode the references present in the input, once.
+
+    A single pass keeps escaped references escaped: '&amp;#65;' means the text
+    '&#65;', so its decoded ampersand must not start a new reference.
+    """
+    def decode(match: re.Match[str]) -> str:
+        kind = match.lastgroup
+        if kind == 'name' and entities:
+            return chr(NAMED_ENTITIES[match['name']])
+        if kind == 'decimal' and decimal:
+            return _numeric_reference(match, match['decimal'], 10)
+        if kind == 'hexadecimal' and hexadecimal:
+            return _numeric_reference(match, match['hexadecimal'], 16)
+        return match.group(0)
+
+    return ENTITY_PATTERN.sub(decode, text)
+
+
+def _drop_invisible(text: str, allow_unicode: bool) -> str:
+    if text.isascii():
+        return text
+    if not allow_unicode:
+        text = SCRIPT_CONTROLS_PATTERN.sub('', text)
+    return INVISIBLE_PATTERN.sub('', text).replace(ZERO_WIDTH_SPACE, ' ')
 
 
 def _transliterate(text: str, backend: Backend) -> str:
@@ -80,10 +111,10 @@ def _is_combining_mark(char: str) -> bool:
 
 
 def _replace_disallowed_unicode(text: str) -> str:
-    """Modern Unicode-mode filter: [\\W_]+ -> '-', but keep words whole.
+    """Unicode-mode filter: [\\W_]+ -> '-', but keep words whole.
 
-    A combining mark is a word character when it continues a word; a ZWNJ/ZWJ
-    is kept only between word parts. Identical to the plain [\\W_]+ filter
+    A combining mark is a word character when it continues a word; a word joiner
+    (WORD_JOINERS) is kept only between word parts. Identical to the plain [\\W_]+ filter
     for text without combining marks or joiners.
     """
     if text.isascii():  # No marks or joiners possible: keep the fast C regex path.
@@ -106,7 +137,46 @@ def _replace_disallowed_unicode(text: str) -> str:
     return ''.join(chars)
 
 
-def _modern_truncate(text: str, max_length: int, word_boundary: bool, separator: str, save_order: bool) -> str:
+def smart_truncate(
+    string: str,
+    max_length: int = 0,
+    word_boundary: bool = False,
+    separator: str = " ",
+    save_order: bool = False,
+) -> str:
+    """Public truncation helper, independent of slugify's own length handling.
+
+    separator is stripped as a character set. Zero means unlimited; negative
+    limits follow Python slicing. An empty separator raises ValueError only on
+    the word-boundary path (word_boundary=True and the string at least
+    max_length long); otherwise it is a plain cut.
+    """
+    string = string.strip(separator)
+    if not max_length:
+        return string
+    if len(string) < max_length:
+        return string
+    if not word_boundary:
+        return string[:max_length].strip(separator)
+    if separator not in string:
+        return string[:max_length]
+    truncated = ''
+    for word in string.split(separator):
+        if word:
+            next_len = len(truncated) + len(word)
+            if next_len < max_length:
+                truncated += '{}{}'.format(word, separator)
+            elif next_len == max_length:
+                truncated += '{}'.format(word)
+                break
+            elif save_order:
+                break
+    if not truncated:
+        truncated = string[:max_length]
+    return truncated.strip(separator)
+
+
+def _truncate(text: str, max_length: int, word_boundary: bool, separator: str, save_order: bool) -> str:
     """Budget internal dash-separated tokens before mapping output delimiters.
 
     Output delimiters may also occur in words; never strip or split emitted text.
@@ -151,9 +221,17 @@ def _modern_truncate(text: str, max_length: int, word_boundary: bool, separator:
         remaining = max_length - length - len(delimiter)
         if remaining <= 0:
             break
-        # A cut must not leave an invisible joiner dangling at the end.
-        parts.append(delimiter + word[:remaining].rstrip(''.join(WORD_JOINERS)))
-        length += len(delimiter) + min(len(word), remaining)
+        # A cut must not separate a base character from its combining marks
+        # (Tamil 'ழ்' without its mark is a different letter), nor leave an
+        # invisible joiner dangling. A cluster that does not fit is dropped.
+        cut = min(len(word), remaining)
+        while 0 < cut < len(word) and _is_combining_mark(word[cut]):
+            cut -= 1
+        part = word[:cut].rstrip(''.join(WORD_JOINERS))
+        if not part:
+            break
+        parts.append(delimiter + part)
+        length += len(delimiter) + len(part)
         previous_index = index
         if len(word) > remaining:
             break
@@ -175,25 +253,48 @@ def _custom_regex(regex_pattern: re.Pattern[str] | str | None) -> re.Pattern[str
     return regex_pattern
 
 
-def _modern_slugify(
+def slugify(
     text: str | bytes | bytearray,
-    entities: bool,
-    decimal: bool,
-    hexadecimal: bool,
-    max_length: int,
-    word_boundary: bool,
-    separator: str,
-    save_order: bool,
-    stopwords: Iterable[str],
-    regex_pattern: re.Pattern[str] | str | None,
-    lowercase: bool,
-    replacements: Iterable[Iterable[str]],
-    allow_unicode: bool,
-    replacement_stage: ReplacementStage,
-    backend: Backend,
+    entities: bool = True,
+    decimal: bool = True,
+    hexadecimal: bool = True,
+    max_length: int = 0,
+    word_boundary: bool = False,
+    separator: str = DEFAULT_SEPARATOR,
+    save_order: bool = False,
+    stopwords: Iterable[str] = (),
+    regex_pattern: re.Pattern[str] | str | None = None,
+    lowercase: bool = True,
+    replacements: Iterable[Iterable[str]] = (),
+    allow_unicode: bool = False,
+    *,
+    replacement_stage: ReplacementStage = 'both',
+    backend: Backend = 'auto',
+    algorithm: object = None,
 ) -> str:
-    # bool is an int subclass: legacy silently treats max_length=True as 1.
-    # Modern rejects it, and a non-str separator, up front.
+    """Make a readable slug from text.
+
+    Bytes and bytearray are decoded as UTF-8, ignoring invalid bytes.
+    max_length limits emitted characters, including separators; nonpositive
+    means unlimited.
+    replacements are ordered literal rules, before and after cleanup by default;
+    replacement_stage selects 'pre', 'post' or 'both'. Post rules are unfiltered.
+    regex_pattern matches disallowed characters. An empty string or empty
+    compiled pattern keeps the default filter. stopwords match internal words.
+    allow_unicode uses NFKC without transliteration. backend='auto' prefers
+    installed Unidecode, falling back to text-unidecode; explicit choices do not
+    fall back.
+    algorithm is a no-op: the choice was removed in 10.0.0. It is accepted so
+    that 9.x calls keep running; any value other than None emits a warning.
+    """
+    # DeprecationWarning is the category Python hides from end users by default.
+    if algorithm is not None:
+        warnings.warn(
+            "The legacy algorithm was removed in python-slugify 10.0.0; "
+            "'algorithm' is a no-op and can be dropped. "
+            "For the old output, pin python-slugify<10.",
+            DeprecationWarning, stacklevel=2)
+    # bool is an int subclass, so max_length=True would silently mean 1.
     if isinstance(max_length, bool) or not isinstance(max_length, int):
         raise TypeError(f"max_length must be an int, not {type(max_length).__name__}")
     if not isinstance(separator, str):
@@ -214,17 +315,21 @@ def _modern_slugify(
             text = text.replace(old, new)
 
     text = _decode_entities(text, entities, decimal, hexadecimal)
+    pattern = _custom_regex(regex_pattern)
+    # A custom Unicode filter decides for itself, e.g. to keep emoji sequences.
+    if not (allow_unicode and pattern):
+        text = _drop_invisible(text, allow_unicode)
     text = QUOTE_PATTERN.sub(DEFAULT_SEPARATOR, text)
     if allow_unicode:
         text = unicodedata.normalize('NFKC', text)
     else:
         text = _transliterate(unicodedata.normalize('NFKD', text), backend)
-    text = unicodedata.normalize('NFKC' if allow_unicode else 'NFKD', text)
     if lowercase:
         text = text.lower()
+    # After lowercasing: J + caron has no composed form, but j + caron does.
+    text = unicodedata.normalize('NFKC' if allow_unicode else 'NFKD', text)
     text = QUOTE_PATTERN.sub('', text)
     text = NUMBERS_PATTERN.sub('', text)
-    pattern = _custom_regex(regex_pattern)
     if pattern:
         text = re.sub(pattern, DEFAULT_SEPARATOR, text)
     elif allow_unicode:
@@ -240,52 +345,4 @@ def _modern_slugify(
         for old, new in rules:
             text = text.replace(old, new)
 
-    return _modern_truncate(text, max_length, word_boundary, separator, save_order)
-
-
-def slugify(
-    text: str | bytes | bytearray,
-    entities: bool = True,
-    decimal: bool = True,
-    hexadecimal: bool = True,
-    max_length: int = 0,
-    word_boundary: bool = False,
-    separator: str = DEFAULT_SEPARATOR,
-    save_order: bool = False,
-    stopwords: Iterable[str] = (),
-    regex_pattern: re.Pattern[str] | str | None = None,
-    lowercase: bool = True,
-    replacements: Iterable[Iterable[str]] = (),
-    allow_unicode: bool = False,
-    *,
-    replacement_stage: ReplacementStage = 'both',
-    backend: Backend = 'auto',
-    algorithm: Algorithm = 'legacy',
-) -> str:
-    """Make a slug with the legacy output pipeline by default, permanently.
-
-    algorithm='legacy' (the default) dispatches to the frozen legacy pipeline in
-    slugify._legacy, which must never change. algorithm='modern' opts into early
-    entity decoding, reusable iterator rules, stable stopword membership, a final
-    emitted-character length budget, and up-front argument type validation.
-    Bytes and bytearray are decoded as UTF-8, ignoring invalid bytes.
-    replacements are ordered literal rules, before and after cleanup by default;
-    replacement_stage selects 'pre', 'post' or 'both'. Post rules are unfiltered.
-    regex_pattern matches disallowed characters. An empty string, or on modern an
-    empty compiled pattern, keeps the default filter. stopwords match internal words.
-    allow_unicode uses NFKC without transliteration. backend='auto' prefers
-    installed Unidecode, falling back to text-unidecode; explicit choices do not
-    fall back. All new controls are keyword-only.
-    """
-    if algorithm not in ('legacy', 'modern'):
-        raise ValueError("algorithm must be 'legacy' or 'modern'")
-    if algorithm == 'legacy':
-        return _legacy_slugify(
-            text, entities, decimal, hexadecimal, max_length, word_boundary,
-            separator, save_order, stopwords, regex_pattern, lowercase,
-            replacements, allow_unicode,
-            replacement_stage=replacement_stage, backend=backend)
-    return _modern_slugify(
-        text, entities, decimal, hexadecimal, max_length, word_boundary,
-        separator, save_order, stopwords, regex_pattern, lowercase,
-        replacements, allow_unicode, replacement_stage, backend)
+    return _truncate(text, max_length, word_boundary, separator, save_order)

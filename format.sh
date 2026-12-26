@@ -10,4 +10,4 @@
 # Ignoring warning codes
 #  -- W605 invalid escape sequence '\d'
 
-pycodestyle --ignore=E128,E261,E225,E501,W605 slugify test.py setup.py
+pycodestyle --ignore=E128,E261,E225,E501,W605 slugify tests setup.py tools

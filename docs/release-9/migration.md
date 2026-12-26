@@ -1,5 +1,8 @@
 # Migrating to 9.0.0
 
+> **Historical: this describes 9.x only.** Version 10 removed the legacy algorithm; see the
+> [version 10 migration guide](../release-10/migration.md).
+
 **9.0.0 is published on [PyPI](https://pypi.org/project/python-slugify/9.0.0/).**
 Both the wheel and source distribution were validated, and their published SHA-256 hashes matched the local artifacts.
 Historical research remains in [historical-review.md](historical-review.md).

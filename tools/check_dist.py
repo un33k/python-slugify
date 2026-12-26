@@ -21,7 +21,7 @@ def run(*args, cwd=ROOT):
 def check_metadata(raw):
     metadata = email.message_from_bytes(raw)
     assert metadata['Name'] == 'python-slugify'
-    assert metadata['Version'] == '9.2.1'
+    assert metadata['Version'] == '10.0.0'
     assert metadata['Requires-Python'] == '>=3.10'
     assert metadata['License-Expression'] == 'MIT'
     assert set(metadata.get_all('Provides-Extra')) == {'unidecode', 'anyascii'}
@@ -39,7 +39,7 @@ def main():
         args.outdir = args.outdir.resolve()
         if args.outdir.exists() and any(args.outdir.iterdir()):
             parser.error('--outdir must be absent or empty; existing artifacts are not overwritten')
-    with tempfile.TemporaryDirectory(prefix='slugify-release9-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='slugify-release-') as temporary:
         scratch = Path(temporary)
         dist = args.outdir if args.outdir is not None else scratch / 'dist'
         run(sys.executable, '-m', 'build', '--outdir', dist)
@@ -59,10 +59,11 @@ def main():
             else:
                 with tarfile.open(artifact) as archive:
                     names = archive.getnames()
-                    for required in ('LICENSE', 'tests/test_legacy.py', 'tests/test_release.py',
+                    for required in ('LICENSE', 'tests/test_slugify.py', 'tests/test_release.py',
+                                     'tests/test_algorithm_noop.py',
                                      'pyproject.toml', 'slugify/py.typed',
-                                     'docs/release-9/migration.md', 'tools/check_dist.py',
-                                     'tools/check_algorithms.py', 'tools/legacy_reference.py'):
+                                     'docs/release-10/migration.md', 'tools/check_dist.py',
+                                     'tools/check_api.py'):
                         assert any(name.endswith('/' + required) for name in names), required
                     assert not any(name.endswith('evidence.json') for name in names)
                     metadata = archive.extractfile(next(name for name in names if name.endswith('/PKG-INFO')))
@@ -77,26 +78,22 @@ def main():
             run(python, '-m', 'pip', 'install', '--disable-pip-version-check', artifact, cwd=scratch)
             run(python, '-m', 'pip', 'check', cwd=scratch)
             run(python, '-c', "import slugify; from importlib.metadata import version; "
-                "assert version('python-slugify') == slugify.__version__ == '9.2.1'; "
+                "assert version('python-slugify') == slugify.__version__ == '10.0.0'; "
                 "assert slugify.slugify('影師嗎', backend='text-unidecode') == 'ying-shi-ma'; "
                 "print(slugify.__file__)", cwd=scratch)
             # Execute copied API checks outside the checkout, importing only installed code.
-            checks = scratch / 'check_algorithms.py'
-            checks.write_text((ROOT / 'tools/check_algorithms.py').read_text())
+            checks = scratch / 'check_api.py'
+            checks.write_text((ROOT / 'tools/check_api.py').read_text())
             run(python, checks, cwd=scratch)
             for invocation in ([command], [python, '-m', 'slugify']):
                 args = [str(arg) for arg in invocation]
                 args.extend(['--regex-pattern', '[^-a-z0-9_]+', '___Test___'])
                 output = subprocess.check_output(args, cwd=scratch, text=True)
                 assert output == '___test___\n'
-                for algorithm, expected in ((None, 'ab'), ('legacy', 'ab'), ('modern', 'a-b')):
-                    options = ['--algorithm', algorithm] if algorithm else []
+                for options in ([], ['--algorithm', 'legacy'], ['--algorithm', 'modern']):
                     output = subprocess.check_output([*map(str, invocation), *options, 'a&#39;b'],
                                                      cwd=scratch, text=True)
-                    assert output == expected + '\n'
-                invalid = subprocess.run([*map(str, invocation), '--algorithm', 'invalid', 'a'],
-                                         cwd=scratch, capture_output=True, text=True)
-                assert invalid.returncode == 2 and 'invalid choice' in invalid.stderr
+                    assert output == 'a-b\n'
                 run(*invocation, '--help', cwd=scratch)
             # Prove Unicode-only runtime needs no transliteration dependency.
             run(python, '-m', 'pip', 'uninstall', '-y', 'text-unidecode', cwd=scratch)

@@ -1,5 +1,19 @@
 ## Unreleased
 
+## 10.0.0
+
+- **Breaking:** remove the legacy output pipeline. The rules 9.x called `modern` are now the only ones, so slugs from calls that relied on the default can change. To keep the old output, pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md).
+- `algorithm` and `--algorithm` are now no-ops: optional, accepted with any value, and answered with a warning (`DeprecationWarning` in Python for any value other than `None`, stderr on the command line). `algorithm='legacy'` no longer produces legacy output.
+- Every public name from 9.2.1 is still importable, including the now unused `Algorithm` type.
+- Decode `&apos;` like `&#39;`: `Tom&apos;s Diner` gives `tom-s-diner`, not `tom-apos-s-diner` (macl-p1, #229; jianguo1115, #231).
+- Decode HTML references once, so escaped references stay escaped: `&amp;#65;` gives `65`, not `a` (TULIP373, rangga-jakti, #223).
+- `max_length` no longer separates a letter from its combining marks (Unicode Mn/Mc): with `allow_unicode=True`, `தமிழ்` cut to 4 gives `தமி`, not `தமிழ`. A letter that does not fit with its marks is dropped (yuqiuchen123, #222; MoondaLunar, #224; 1915rising, #230).
+- A `max_length` cut at a word holding only zero-width joiners, which a post replacement can create, no longer leaves a trailing separator: `a`, not `a-`.
+- Drop invisible characters that carry no spelling (soft hyphen, word joiner, direction marks, BOM, variation selectors and similar) with every backend and in Unicode mode: `foobar` with a hidden U+2060 inside gives `foobar`, not `foo-bar`. Unicode mode keeps the invisible controls that affect spelling inside words: ZWNJ/ZWJ, the combining grapheme joiner, Mongolian variation selectors and, new in this release, the Mongolian vowel separator. A zero-width space (U+200B) separates words with every backend, now including AnyASCII. A custom `regex_pattern` with `allow_unicode=True` still sees these characters (rahul05ranjan, #221).
+- With `allow_unicode=True`, normalize after lowercasing, so a letter such as `J` with a caron gives the composed `ǰ` and slugifying the result again does not change it.
+- Command line: add `--version`, report an invalid `--regex-pattern` as a usage error (exit status 2), skip bytes on `--stdin` that are invalid in the environment's encoding, and exit quietly when interrupted while reading it, instead of showing tracebacks.
+- Public `smart_truncate` is unchanged. Callers already using `algorithm='modern'` keep the same rules, plus the entity, `max_length`, invisible character and normalization fixes above.
+
 ## 9.2.1
 
 - Modern mode only: an empty compiled `regex_pattern` (`re.compile('')`) keeps the default filter, matching an empty string. Legacy output is unchanged (adrianocortezz, #219).
@@ -29,7 +43,7 @@
 - Fix `add_uppercase_char` to apply insertions atomically, leaving the input list unchanged if iteration fails. Built-in transliteration tables are unaffected (Cristian Ramirez, #194).
 - Modern mode only: validate argument types up front, raising `TypeError` for a `bool`/non-int `max_length` (`bool` is an `int` subclass) or a non-str `separator`. Legacy behavior is unchanged and still treats `max_length=True` as its historical single-character truncation (Jon Bailey, #196).
 
-## 9.0.0 — unreleased
+## 9.0.0
 
 - Add keyword-only `algorithm='legacy'` (permanent default) and explicit `algorithm='modern'` opt-in, plus CLI `--algorithm`. Preserve historical default entity ordering, numeric handling, iterator consumption, separator truncation, and public `smart_truncate` behavior.
 - Preserve legacy `auto` backend selection and two-pass replacement defaults; add explicit `backend` and `replacement_stage` keyword-only options and matching CLI flags.

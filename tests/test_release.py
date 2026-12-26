@@ -1,4 +1,4 @@
-"""Release 9 regression contracts, including real CLI execution."""
+"""Regression contracts, including real CLI execution."""
 import importlib
 import itertools
 from pathlib import Path
@@ -8,24 +8,19 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from functools import partial
-
-from slugify import slugify as public_slugify, smart_truncate
+from slugify import slugify, smart_truncate
 
 from slugify.__main__ import main, parse_args, slugify_params
 
-slugify = partial(public_slugify, algorithm="modern")
 core = importlib.import_module('slugify.slugify')
 
 
 class ReleaseRegressionTests(unittest.TestCase):
-    def test_legacy_goldens_and_differential(self):
-        from tools import legacy_reference
-        from tools.check_algorithms import check_differential, check_goldens
+    def test_api_goldens(self):
+        from tools.check_api import check_goldens
         check_goldens()
-        self.assertEqual(check_differential(legacy_reference), 2688)
 
-    def test_modern_separator_does_not_strip_word_content(self):
+    def test_separator_does_not_strip_word_content(self):
         for separator in ('x', 'xy', 'a', 'aa', '::', '', '-'):
             for text in ('xylophone x', 'xy xy', 'aaa a', 'a b c'):
                 expected = separator.join(text.split())
@@ -40,7 +35,7 @@ class ReleaseRegressionTests(unittest.TestCase):
         self.assertEqual(slugify('xy xy', separator='xy', max_length=5), 'xyxyx')
         self.assertEqual(slugify('a b c', separator='::', max_length=3), 'a')
 
-    def test_modern_fitting_post_replacements_preserve_delimiters(self):
+    def test_fitting_post_replacements_preserve_delimiters(self):
         for replacement in ('one--two', '-one-two-', 'one---two'):
             for separator in ('-', '::', ''):
                 expected = replacement.replace('-', separator)
@@ -53,7 +48,7 @@ class ReleaseRegressionTests(unittest.TestCase):
                                                  separator=separator, max_length=limit,
                                                  word_boundary=boundary, save_order=order), expected)
 
-    def test_modern_hard_cut_does_not_end_in_post_replacement_delimiters(self):
+    def test_hard_cut_does_not_end_in_post_replacement_delimiters(self):
         cases = (
             ('one--two', '-', 4, 'one'),
             ('one--two', '-', 5, 'one'),
@@ -73,13 +68,13 @@ class ReleaseRegressionTests(unittest.TestCase):
                                          replacement_stage='post', allow_unicode=True,
                                          separator=separator, max_length=limit), expected)
 
-    def test_modern_word_boundary_hard_cut_keeps_delimiters_with_the_next_word(self):
+    def test_word_boundary_hard_cut_keeps_delimiters_with_the_next_word(self):
         for order in (False, True):
             self.assertEqual(slugify('value', replacements=[('value', '--longword')],
                                      replacement_stage='post', allow_unicode=True,
                                      max_length=2, word_boundary=True, save_order=order), '')
 
-    def test_cli_preserves_legacy_default_shape(self):
+    def test_cli_default_shape(self):
         expected = dict(text='', entities=True, decimal=True, hexadecimal=True,
                         max_length=0, word_boundary=False, save_order=False, separator='-',
                         stopwords=None, lowercase=True, replacements=None, allow_unicode=False)
@@ -94,12 +89,10 @@ class ReleaseRegressionTests(unittest.TestCase):
         with patch('slugify.__main__.slugify', return_value='') as call, patch('builtins.print'):
             main(['slugify'])
             call.assert_called_once_with(**expected)
-        self.assertEqual(public_slugify('a&#39;b'), 'ab')
 
     def test_cli_explicit_options_are_forwarded(self):
         defaults = slugify_params(parse_args(['slugify']))
-        for flag, values in (('--algorithm', ('legacy', 'modern')),
-                             ('--backend', ('auto', 'text-unidecode', 'unidecode', 'anyascii')),
+        for flag, values in (('--backend', ('auto', 'text-unidecode', 'unidecode', 'anyascii')),
                              ('--replacement-stage', ('both', 'pre', 'post')),
                              ('--regex-pattern', ('', '[^a-z]+'))):
             for value in values:
@@ -112,16 +105,6 @@ class ReleaseRegressionTests(unittest.TestCase):
                     with patch('slugify.__main__.slugify', return_value='') as call, patch('builtins.print'):
                         main(['slugify', flag, value])
                         call.assert_called_once_with(**expected)
-
-    def test_algorithm_cli(self):
-        for algorithm, expected in ((None, 'ab'), ('legacy', 'ab'), ('modern', 'a-b')):
-            args = ['--algorithm', algorithm] if algorithm else []
-            output = subprocess.check_output([sys.executable, '-m', 'slugify', *args, 'a&#39;b'], text=True)
-            self.assertEqual(output, expected + '\n')
-        result = subprocess.run([sys.executable, '-m', 'slugify', '--algorithm', 'invalid', 'a'],
-                                capture_output=True, text=True)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn('invalid choice', result.stderr)
 
     def test_empty_and_whitespace(self):
         for text in ('', ' ', '\t\n', '\u2003\u00a0', '  \n\t  '):
@@ -206,7 +189,7 @@ class ReleaseRegressionTests(unittest.TestCase):
         self.assertEqual(slugify('a b c', separator='', max_length=2, word_boundary=True), 'ab')
         for separator in ('\\', r'\1', '[x]', '.*', '::', '---'):
             self.assertEqual(slugify('a b', separator=separator), 'a' + separator + 'b')
-        # Legacy mapping intentionally still changes allowed literal dashes.
+        # Separator mapping intentionally also changes allowed literal dashes.
         self.assertEqual(slugify('a-b c', separator='_', regex_pattern=r'[^-a-z]+'), 'a_b_c')
 
     def test_empty_separator_preserves_word_boundaries(self):
@@ -260,11 +243,8 @@ class ReleaseRegressionTests(unittest.TestCase):
             slugify('x', backend='invalid')
 
     def test_ascii_input_skips_backend_import(self):
-        legacy = importlib.import_module('slugify._legacy')
-        for module, call in ((core, slugify), (legacy, public_slugify)):
-            with self.subTest(module=module.__name__):
-                with patch.object(module, 'import_module', side_effect=AssertionError('must not import')):
-                    self.assertEqual(call('Living Room &amp; Kitchen 2'), 'living-room-kitchen-2')
+        with patch.object(core, 'import_module', side_effect=AssertionError('must not import')):
+            self.assertEqual(slugify('Living Room &amp; Kitchen 2'), 'living-room-kitchen-2')
         # ASCII identity holds across every backend incl. auto; invalid names still rejected.
         for backend in ('auto', 'text-unidecode', 'unidecode', 'anyascii'):
             with self.subTest(backend=backend):
@@ -276,13 +256,6 @@ class ReleaseRegressionTests(unittest.TestCase):
                 with patch.object(core, 'import_module', side_effect=AssertionError('must not import')):
                     self.assertEqual(slugify('Living Room Light 123', backend=backend),  # type: ignore[arg-type]
                                      'living-room-light-123')
-                with patch.object(legacy, 'import_module', side_effect=AssertionError('must not import')):
-                    self.assertEqual(public_slugify('Living Room Light 123', backend=backend),  # type: ignore[arg-type]
-                                     'living-room-light-123')
-        for algorithm in ('legacy', 'modern'):
-            with self.subTest(algorithm=algorithm):
-                with self.assertRaisesRegex(ValueError, 'backend'):
-                    public_slugify('x', backend='invalid', algorithm=algorithm)  # type: ignore[arg-type]
         # Non-ASCII still reaches the backend (no silent skip).
         for backend in ('text-unidecode', 'unidecode', 'anyascii'):
             with self.subTest(backend=backend, non_ascii=True):
@@ -350,7 +323,7 @@ if __name__ == '__main__':
 
 
 class UppercaseHexReferenceTests(unittest.TestCase):
-    def test_modern_accepts_both_hexadecimal_prefixes(self):
+    def test_accepts_both_hexadecimal_prefixes(self):
         for prefix in ('x', 'X'):
             with self.subTest(prefix=prefix):
                 self.assertEqual(slugify(f'&#{prefix}41; &#{prefix}e9;', allow_unicode=True), 'a-é')
@@ -359,28 +332,24 @@ class UppercaseHexReferenceTests(unittest.TestCase):
     def test_hexadecimal_opt_out_preserves_reference_filtering(self):
         self.assertEqual(slugify('&#X41;', hexadecimal=False), 'x41')
 
-    def test_legacy_uppercase_reference_output_is_unchanged(self):
-        self.assertEqual(public_slugify('&#X41;'), 'x41')
-        self.assertEqual(public_slugify('&#X41;', algorithm='legacy'), 'x41')
-
     def test_invalid_uppercase_reference_does_not_block_valid_neighbor(self):
         self.assertEqual(slugify('&#X110000; &#X41;'), 'x110000-a')
         self.assertEqual(slugify('&#XD800; &#X41;'), 'xd800-a')
 
     def test_uppercase_reference_through_cli(self):
         output = subprocess.check_output(
-            [sys.executable, '-m', 'slugify', '--algorithm', 'modern', '&#X41;'], text=True)
+            [sys.executable, '-m', 'slugify', '&#X41;'], text=True)
         self.assertEqual(output, 'a\n')
 
 
-class ModernArgumentValidationTests(unittest.TestCase):
-    def test_modern_rejects_bool_and_non_int_max_length(self):
+class ArgumentValidationTests(unittest.TestCase):
+    def test_rejects_bool_and_non_int_max_length(self):
         with self.assertRaises(TypeError):
             slugify('Hello World', max_length=True)
         with self.assertRaises(TypeError):
             slugify('Hello World', max_length=1.5)
 
-    def test_modern_rejects_non_str_separator(self):
+    def test_rejects_non_str_separator(self):
         with self.assertRaises(TypeError):
             slugify('Hello World', separator=None)
 
@@ -401,58 +370,31 @@ class ModernArgumentValidationTests(unittest.TestCase):
         for pattern in (re.compile(b''), re.compile(b'x')):
             with self.assertRaises(TypeError):
                 slugify(text, regex_pattern=pattern)
-        # Frozen legacy still applies a compiled empty pattern.
-        self.assertEqual(
-            public_slugify(text, algorithm='legacy', regex_pattern=re.compile(''), allow_unicode=True),
-            'h-e-l-l-o- -w-o-r-l-d',
-        )
-        self.assertEqual(
-            public_slugify(text, algorithm='legacy', regex_pattern='', allow_unicode=True),
-            'hello-world',
-        )
 
-    def test_modern_accepts_valid_int_max_length(self):
+    def test_accepts_valid_int_max_length(self):
         self.assertEqual(slugify('Hello World', max_length=5), 'hello')
 
-    def test_legacy_argument_behavior_is_frozen(self):
-        # Legacy must not gain the modern validation: bool max_length is an int
-        # subclass and historically truncates to one character.
-        self.assertEqual(public_slugify('Hello World', max_length=True), 'h')
-        self.assertEqual(public_slugify('Hello World', algorithm='legacy', max_length=True), 'h')
 
+class TruncationCoverageTests(unittest.TestCase):
+    """Exercise truncation branches via the public API."""
 
-class SplitCoverageTests(unittest.TestCase):
-    """Exercise reachable branches in both split modules via the public API.
+    def test_smart_truncate_word_boundary_without_separator(self):
+        self.assertEqual(smart_truncate('abcdef', 3, True), 'abc')
 
-    These assert existing behavior only; they do not change legacy output.
-    """
+    def test_smart_truncate_skips_empty_and_oversized_words(self):
+        self.assertEqual(smart_truncate('a  b oversized', 5, True), 'a b')
 
-    def test_legacy_bytes_and_bytearray_input(self):
-        self.assertEqual(public_slugify(b'Hello World'), 'hello-world')
-        self.assertEqual(public_slugify(bytearray(b'Caf\xc3\xa9')), 'cafe')
+    def test_word_boundary_hard_cut_without_separator(self):
+        self.assertEqual(slugify('abcdef', max_length=3, word_boundary=True), 'abc')
 
-    def test_legacy_rejects_invalid_replacement_stage_and_backend(self):
-        with self.assertRaises(ValueError):
-            public_slugify('x', replacement_stage='nope')  # type: ignore[arg-type]
-        with self.assertRaises(ValueError):
-            public_slugify('x', backend='nope')  # type: ignore[arg-type]
-
-    def test_legacy_word_boundary_hard_cut_without_separator(self):
-        # No separator present forces the string[:max_length] branch.
-        self.assertEqual(public_slugify('abcdef', max_length=3, word_boundary=True), 'abc')
-
-    def test_legacy_auto_backend_matches_default(self):
-        self.assertEqual(public_slugify('影師嗎', backend='auto'),
-                         public_slugify('影師嗎'))
-
-    def test_modern_auto_backend_and_truncation_branches(self):
+    def test_auto_backend_and_truncation_branches(self):
         self.assertEqual(slugify('影師嗎', backend='auto'), 'ying-shi-ma')
         # Hard-cut branch: a single long token trimmed below its length.
         self.assertEqual(slugify('abcdef', max_length=3), 'abc')
         # Empty leading token path with an explicit separator.
         self.assertEqual(slugify('a b', separator='_', max_length=3), 'a_b')
 
-    def test_modern_word_boundary_empty_token(self):
+    def test_word_boundary_empty_token(self):
         # word_boundary truncation over tokens that include an empty segment.
         self.assertEqual(
             slugify('a--b c', word_boundary=True, max_length=3), 'a-b')

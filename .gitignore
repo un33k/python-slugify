@@ -63,3 +63,5 @@ docs/_build/
 target/
 
 *.*DS_Store
+/.dojo/
+/.dojo-d/

@@ -57,7 +57,7 @@ parallel = true
 branch = true
 source = [
     "slugify",
-    "test",
+    "tests",
 ]
 
 [tool.coverage.paths]
