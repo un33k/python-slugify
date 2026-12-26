@@ -3,7 +3,5 @@ appreciated, see [CONTRIBUTING](https://github.com/un33k/python-slugify/blob/mas
 
 - Which issue does it close?
 - What changed, and how was it verified?
-- Does it touch `slugify/_legacy.py` or `tests/test_legacy.py`? Those are frozen:
-  any change to legacy output is rejected. New behavior belongs behind
-  `algorithm='modern'`.
+- Does it change any slug output? List before and after examples.
 - Were `python -m pytest`, `python -m mypy`, and the style checks run?

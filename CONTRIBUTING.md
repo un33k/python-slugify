@@ -24,17 +24,14 @@ issue that only asks for a private contact, and we'll follow up.
 - A short, runnable example that shows the problem.
 - The `python-slugify` version, the Python version, and which transliteration
   backend you use (`text-unidecode`, `Unidecode`, or `anyascii`).
-- Whether the problem is in the default (`legacy`) behavior or in
-  `algorithm='modern'`.
 - Whether it affects slugs you have already stored.
 
 ## For maintainers
 
 - Branch off `master` and open the pull request against `master`.
 - Link the issue, and keep the change as small as the fix allows.
-- Never change legacy output. `slugify/_legacy.py` and `tests/test_legacy.py`
-  are frozen. Output-changing improvements belong behind the explicit
-  `algorithm='modern'` opt-in.
+- If slug output changes, list it in the pull request with before and after
+  examples.
 - Add coverage for changed behavior under `tests/`.
 - Run the checks before submitting:
 
