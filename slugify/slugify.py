@@ -243,13 +243,15 @@ def slugify(
     allow_unicode uses NFKC without transliteration. backend='auto' prefers
     installed Unidecode, falling back to text-unidecode; explicit choices do not
     fall back.
-    algorithm is ignored. It is accepted so that 9.x calls keep running, and
-    any value other than None emits a DeprecationWarning.
+    algorithm is a no-op: the choice was removed in 10.0.0. It is accepted so
+    that 9.x calls keep running; any value other than None emits a warning.
     """
+    # DeprecationWarning is the category Python hides from end users by default.
     if algorithm is not None:
         warnings.warn(
-            "slugify() ignores 'algorithm' since 10.0.0; remove the argument. "
-            "For the old legacy output, pin python-slugify<10.",
+            "The legacy algorithm was removed in python-slugify 10.0.0; "
+            "'algorithm' is a no-op and can be dropped. "
+            "For the old output, pin python-slugify<10.",
             DeprecationWarning, stacklevel=2)
     # bool is an int subclass, so max_length=True would silently mean 1.
     if isinstance(max_length, bool) or not isinstance(max_length, int):

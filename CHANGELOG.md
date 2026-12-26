@@ -3,7 +3,7 @@
 ## 10.0.0
 
 - **Breaking:** remove the legacy output pipeline. The rules 9.x called `modern` are now the only ones, so slugs from calls that relied on the default can change. To keep the old output, pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md).
-- `algorithm` and `--algorithm` are now optional, accepted with any value, and ignored with a warning (`DeprecationWarning` in Python, stderr on the command line). `algorithm='legacy'` no longer produces legacy output.
+- `algorithm` and `--algorithm` are now no-ops: optional, accepted with any value, and answered with a warning (`DeprecationWarning` in Python, stderr on the command line). `algorithm='legacy'` no longer produces legacy output.
 - **Breaking:** remove the `Algorithm` type alias.
 - Public `smart_truncate` is unchanged. Output is unchanged for callers already using `algorithm='modern'`.
 

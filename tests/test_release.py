@@ -123,7 +123,7 @@ class ReleaseRegressionTests(unittest.TestCase):
                                         check=True, capture_output=True, text=True)
                 self.assertEqual(result.stdout, 'a-b\n')
                 if args:
-                    self.assertIn('--algorithm is ignored', result.stderr)
+                    self.assertIn('--algorithm is a no-op', result.stderr)
                 else:
                     self.assertEqual(result.stderr, '')
 

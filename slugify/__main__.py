@@ -42,7 +42,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                         help="Allow unicode characters")
 
     parser.add_argument('--algorithm', default=argparse.SUPPRESS,
-                        help='Ignored; accepted so that 9.x commands keep running')
+                        help='No-op; accepted so that 9.x commands keep running')
     parser.add_argument('--backend', choices=('auto', 'text-unidecode', 'unidecode', 'anyascii'),
                         default=argparse.SUPPRESS,
                         help='Transliteration backend (auto prefers Unidecode when installed)')
@@ -105,8 +105,8 @@ def main(argv: list[str] | None = None) -> None:
     params = slugify_params(args)
     if hasattr(args, 'algorithm'):
         # stderr only, so piped slugs stay clean.
-        print('slugify: warning: --algorithm is ignored since 10.0.0; '
-              'for the old legacy output, pin python-slugify<10', file=sys.stderr)
+        print('slugify: warning: the legacy algorithm was removed in 10.0.0; --algorithm is a no-op. '
+              'For the old output, pin python-slugify<10', file=sys.stderr)
     try:
         print(slugify(**params))
     except KeyboardInterrupt:

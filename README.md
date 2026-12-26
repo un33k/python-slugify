@@ -8,7 +8,7 @@ Unicode-aware slug generation for Python, with explicit transliteration choices.
 
 ## Quickstart
 
-**Version 10 has one algorithm.** The legacy output pipeline is gone, and `algorithm` is accepted but ignored.
+**Version 10 has one algorithm.** The legacy output pipeline was removed, and `algorithm` is now a no-op.
 Need the old output? Pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md) before upgrading.
 
 > **Do not use python-slugify to generate keys.** A slug is a readable label, not a
@@ -88,7 +88,7 @@ slugify(
 )
 ```
 
-- `algorithm`: ignored, with a `DeprecationWarning`. Any value is accepted so that calls written for 9.x keep running.
+- `algorithm`: a no-op since 10.0.0. Any value is accepted, with a warning, so that calls written for 9.x keep running.
 - `text`: `str`, or UTF-8 `bytes`/`bytearray` (invalid bytes ignored). Other objects raise `TypeError`.
 - `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Both `x` and `X` hexadecimal prefixes are accepted. Decoding happens before transliteration, and invalid references are handled independently.
 - `max_length`: must be an `int`. Budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit.
@@ -138,7 +138,7 @@ Custom regexes and post replacements can intentionally introduce punctuation; do
 
 ## Command line
 
-`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--algorithm` is accepted but ignored, with a warning on stderr.
+`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--algorithm` is a no-op that prints a warning to stderr.
 Use `--` before text when supplying multi-valued options:
 
 ```sh
