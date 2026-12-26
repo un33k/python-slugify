@@ -5,7 +5,10 @@
 - **Breaking:** remove the legacy output pipeline. The rules 9.x called `modern` are now the only ones, so slugs from calls that relied on the default can change. To keep the old output, pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md).
 - `algorithm` and `--algorithm` are now no-ops: optional, accepted with any value, and answered with a warning (`DeprecationWarning` in Python, stderr on the command line). `algorithm='legacy'` no longer produces legacy output.
 - **Breaking:** remove the `Algorithm` type alias.
-- Public `smart_truncate` is unchanged. Output is unchanged for callers already using `algorithm='modern'`.
+- Decode `&apos;` like `&#39;`: `Tom&apos;s Diner` gives `tom-s-diner`, not `tom-apos-s-diner` (macl-p1, #229).
+- Decode HTML references once, so escaped references stay escaped: `&amp;#65;` gives `65`, not `a` (TULIP373, rangga-jakti, #223).
+- `max_length` no longer separates a letter from its combining marks: `தமிழ்` cut to 4 gives `தமி`, not `தமிழ`. A letter that does not fit with its marks is dropped (yuqiuchen123, #222; MoondaLunar, #224).
+- Public `smart_truncate` is unchanged. Apart from the three fixes above, output is unchanged for callers already using `algorithm='modern'`.
 
 ## 9.2.1
 
@@ -36,7 +39,7 @@
 - Fix `add_uppercase_char` to apply insertions atomically, leaving the input list unchanged if iteration fails. Built-in transliteration tables are unaffected (Cristian Ramirez, #194).
 - Modern mode only: validate argument types up front, raising `TypeError` for a `bool`/non-int `max_length` (`bool` is an `int` subclass) or a non-str `separator`. Legacy behavior is unchanged and still treats `max_length=True` as its historical single-character truncation (Jon Bailey, #196).
 
-## 9.0.0 — unreleased
+## 9.0.0
 
 - Add keyword-only `algorithm='legacy'` (permanent default) and explicit `algorithm='modern'` opt-in, plus CLI `--algorithm`. Preserve historical default entity ordering, numeric handling, iterator consumption, separator truncation, and public `smart_truncate` behavior.
 - Preserve legacy `auto` backend selection and two-pass replacement defaults; add explicit `backend` and `replacement_stage` keyword-only options and matching CLI flags.

@@ -6,7 +6,8 @@ permanent default.
 
 ## Do I need to do anything?
 
-- **You already pass `algorithm='modern'`:** output is the same as in 9.2.1. You can drop the argument.
+- **You already pass `algorithm='modern'`:** drop the argument. Output is the same as in 9.2.1 except for
+  the [three fixes below](#fixes-that-also-change-modern-output).
 - **You call `slugify()` without `algorithm`, or pass `'legacy'`:** some slugs can change. See below.
 - **You need the old output:** stay on 9.x with `python-slugify<10`.
 
@@ -35,6 +36,14 @@ Do not regenerate slugs you have already stored. Keep them, and use the new outp
 
 In short: HTML entities are decoded before transliteration, `max_length` counts the whole separator,
 Unicode mode keeps combining marks inside words, and iterators are read once.
+
+## Fixes that also change modern output
+
+| Input or option | 9.2.1 modern | 10.0.0 |
+| --- | --- | --- |
+| `Tom&apos;s Diner` | `tom-apos-s-diner` | `tom-s-diner` |
+| `&amp;#65;` (escaped, so it means the text `&#65;`) | `a` | `65` |
+| `தமிழ்`, allow_unicode, max_length 4 | `தமிழ` (a different letter) | `தமி` |
 
 ## Also removed
 

@@ -3,7 +3,7 @@ import unittest
 from slugify import slugify
 
 
-class ModernWordBoundaryTests(unittest.TestCase):
+class WordBoundaryTests(unittest.TestCase):
     def test_replacement_delimiters_are_budgeted_and_preserved(self):
         cases = (
             ('one--two--three', '-', 13, 'one--two'),

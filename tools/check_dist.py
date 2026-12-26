@@ -60,6 +60,7 @@ def main():
                 with tarfile.open(artifact) as archive:
                     names = archive.getnames()
                     for required in ('LICENSE', 'tests/test_slugify.py', 'tests/test_release.py',
+                                     'tests/test_algorithm_noop.py',
                                      'pyproject.toml', 'slugify/py.typed',
                                      'docs/release-10/migration.md', 'tools/check_dist.py',
                                      'tools/check_api.py'):

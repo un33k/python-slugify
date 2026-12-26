@@ -21,7 +21,7 @@ This is the single, top-level agent guidance file for this repository.
 
 - Project license: MIT. Do not silently introduce a GPL-only default dependency or change transliteration defaults.
 - Prefer appropriately licensed Creative Commons material for documentation/media (especially CC0 or CC BY, preserving attribution). Check the exact variant and its restrictions; Creative Commons is not a single license and is generally not the right license family for software dependencies.
-- For software, prefer suitable permissive licenses such as MIT, ISC, BSD or Apache-2.0 when evaluating new dependencies. Do not replace an existing backend solely for licensing preference if that changes legacy output; propose a compatible, explicit opt-in alternative.
+- For software, prefer suitable permissive licenses such as MIT, ISC, BSD or Apache-2.0 when evaluating new dependencies. Do not replace an existing backend solely for licensing preference if that changes slug output; propose a compatible, explicit opt-in alternative.
 - Base dependency `text-unidecode` offers an Artistic-or-GPL licensing choice; do not describe it as GPL-only or claim blanket legal safety.
 - `Unidecode` is GPL-licensed and optional. Historical `backend='auto'` prefers it if already installed, otherwise text-unidecode. Preserve this behavior for compatibility; document the licensing implications.
 - AnyASCII is ISC-licensed and explicitly opt-in. Its installation must not change auto selection.
@@ -40,7 +40,7 @@ This is the single, top-level agent guidance file for this repository.
 ## Issue and PR handling
 
 - This repository is issues first. Issues are welcome and appreciated; pull request creation is limited to collaborators in the GitHub settings. AI has made pull requests quick to raise, but each one still takes time and care to review. When a change is agreed on an issue, Dojo writes it. Decline gently, verify claims before repeating them, and invite an issue describing a real problem. Maintainer pull requests against `master` remain the normal release path.
-- Read each item and verify what the implementation actually addresses. Distinguish incorporated, superseded, partially addressed, declined and deferred work, including modern-only fixes.
+- Read each item and verify what the implementation actually addresses. Distinguish incorporated, superseded, partially addressed, declined and deferred work.
 - When authorized to consolidate/close items, add an individual explanatory cross-reference to the aggregate PR and a disposition index there. Credit contributors; never represent a closed-unmerged PR as merged or deferred work as implemented.
 - Identify agent-authored interactions as Dojo. For every Dojo-authored interaction in this repository—including opening, replying to, reviewing, or closing issues, pull requests, discussions, and releases—end the authored body or comment with the following attribution as the final line, separated from preceding content by a blank line: `🚀 Generated with [Dojo](https://heydojo.ai) ⛩️`
 - Do not blanket-close unrelated items or merge PRs without authorization. A merged PR does not mean a package was published.

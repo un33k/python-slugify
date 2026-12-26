@@ -11,9 +11,10 @@ from typing import Literal
 __all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage']
 
 
-CHAR_ENTITY_PATTERN = re.compile(r'&(%s);' % '|'.join(name2codepoint))
-DECIMAL_PATTERN = re.compile(r'&#(\d+);')
-HEX_PATTERN = re.compile(r'&#[xX]([\da-fA-F]+);')
+# HTML 4 names, plus XML's fifth predefined entity, which HTML 4 lacks.
+NAMED_ENTITIES = {**name2codepoint, 'apos': ord("'")}
+ENTITY_PATTERN = re.compile(
+    r'&(?:(?P<name>%s)|#(?P<decimal>\d+)|#[xX](?P<hexadecimal>[\da-fA-F]+));' % '|'.join(NAMED_ENTITIES))
 QUOTE_PATTERN = re.compile(r"[']+")
 DISALLOWED_CHARS_PATTERN = re.compile(r'[^-a-zA-Z0-9]+')
 DISALLOWED_UNICODE_CHARS_PATTERN = re.compile(r'[\W_]+')
@@ -31,10 +32,10 @@ Backend = Literal['auto', 'text-unidecode', 'unidecode', 'anyascii']
 ReplacementStage = Literal['both', 'pre', 'post']
 
 
-def _numeric_reference(match: re.Match[str], base: int) -> str:
+def _numeric_reference(match: re.Match[str], digits: str, base: int) -> str:
     """Leave invalid references for ordinary filtering, independently of neighbors."""
     try:
-        value = int(match.group(1), base)
+        value = int(digits, base)
         if 0xD800 <= value <= 0xDFFF:
             return match.group(0)
         return chr(value)
@@ -43,13 +44,22 @@ def _numeric_reference(match: re.Match[str], base: int) -> str:
 
 
 def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool) -> str:
-    if entities:
-        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(name2codepoint[m.group(1)]), text)
-    if decimal:
-        text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)
-    if hexadecimal:
-        text = HEX_PATTERN.sub(lambda m: _numeric_reference(m, 16), text)
-    return text
+    """Decode the references present in the input, once.
+
+    A single pass keeps escaped references escaped: '&amp;#65;' means the text
+    '&#65;', so its decoded ampersand must not start a new reference.
+    """
+    def decode(match: re.Match[str]) -> str:
+        kind = match.lastgroup
+        if kind == 'name' and entities:
+            return chr(NAMED_ENTITIES[match['name']])
+        if kind == 'decimal' and decimal:
+            return _numeric_reference(match, match['decimal'], 10)
+        if kind == 'hexadecimal' and hexadecimal:
+            return _numeric_reference(match, match['hexadecimal'], 16)
+        return match.group(0)
+
+    return ENTITY_PATTERN.sub(decode, text)
 
 
 def _transliterate(text: str, backend: Backend) -> str:
@@ -188,9 +198,17 @@ def _truncate(text: str, max_length: int, word_boundary: bool, separator: str, s
         remaining = max_length - length - len(delimiter)
         if remaining <= 0:
             break
-        # A cut must not leave an invisible joiner dangling at the end.
-        parts.append(delimiter + word[:remaining].rstrip(''.join(WORD_JOINERS)))
-        length += len(delimiter) + min(len(word), remaining)
+        # A cut must not separate a base character from its combining marks
+        # (Tamil 'ழ்' without its mark is a different letter), nor leave an
+        # invisible joiner dangling. A cluster that does not fit is dropped.
+        cut = min(len(word), remaining)
+        while 0 < cut < len(word) and _is_combining_mark(word[cut]):
+            cut -= 1
+        part = word[:cut].rstrip(''.join(WORD_JOINERS))
+        if not part:
+            break
+        parts.append(delimiter + part)
+        length += len(delimiter) + len(part)
         previous_index = index
         if len(word) > remaining:
             break

@@ -9,6 +9,9 @@ def check_goldens():
     cases = (
         ('a&#39;b', {}, 'a-b'),
         ('a&eacute;b', {}, 'aeb'),
+        ('Tom&apos;s', {}, 'tom-s'),
+        ('&amp;#65;', {}, '65'),
+        ('தமிழ்', {'allow_unicode': True, 'max_length': 4}, 'தமி'),
         ('a&#20320;b', {}, 'ani-b'),
         ('xylophone x', {'separator': 'x', 'max_length': 100}, 'xylophonexx'),
         ('a b c', {'separator': '::', 'max_length': 3}, 'a'),

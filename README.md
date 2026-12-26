@@ -90,8 +90,8 @@ slugify(
 
 - `algorithm`: a no-op since 10.0.0. Any value is accepted, with a warning, so that calls written for 9.x keep running.
 - `text`: `str`, or UTF-8 `bytes`/`bytearray` (invalid bytes ignored). Other objects raise `TypeError`.
-- `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Both `x` and `X` hexadecimal prefixes are accepted. Decoding happens before transliteration, and invalid references are handled independently.
-- `max_length`: must be an `int`. Budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit.
+- `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Both `x` and `X` hexadecimal prefixes are accepted. Decoding happens once, before transliteration, so escaped references such as `&amp;#65;` stay escaped. Invalid references are handled independently. Named entities are the HTML 4 set plus `&apos;`.
+- `max_length`: must be an `int`. Budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit. A cut never separates a letter from its combining marks: a letter that does not fit with its marks is dropped, so a very small limit can give an empty slug.
 - `word_boundary`: prefer whole words; shorter later words can fill the budget. If none fit, use a hard cut.
 - `save_order`: with word boundaries, stop at the first oversized word instead of skipping it.
 - `separator`: literal emitted delimiter; may be empty or multiple characters. Existing dashes also map to this delimiter. Truncation preserves word characters even when they match the output delimiter.
@@ -161,8 +161,8 @@ tox
 The artifact check builds and installs both wheel and source archive in temporary environments outside the checkout.
 It never uploads or tags. Publishing requires a separate maintainer decision; there is no `setup.py publish` shortcut.
 See the [version 10 migration guide](docs/release-10/migration.md), [version 9 notes](docs/release-9/migration.md), [review and draft replies](docs/release-9/recent-review.md),
-and the [historical review](docs/release-9/historical-review.md). Please consult the
-[contribution wiki](https://github.com/un33k/python-slugify/wiki/Python-Slugify-Wiki) before proposing changes.
+and the [historical review](docs/release-9/historical-review.md). Please read
+[CONTRIBUTING](CONTRIBUTING.md) before proposing changes.
 
 ## Licensing
 
