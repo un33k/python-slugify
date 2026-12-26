@@ -127,6 +127,15 @@ def test_same_slug_for_every_installed_backend(backend):
         assert_same_slug(value, lambda: dict(text=text, backend=backend))
 
 
+@pytest.mark.parametrize('value', ('legacy', 'modern', None, '', ' ', 'foobar', 'MODERN', 0, 42, False, True, [], {}))
+def test_whatever_is_passed_is_silently_ignored(value):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')  # Any warning would fail the test.
+        assert slugify('Tom&apos;s Diner', algorithm=value) == 'tom-s-diner'
+        assert slugify('नमस्ते दुनिया', allow_unicode=True, algorithm=value) == 'नमस्ते-दुनिया'
+        assert slugify('one two three', max_length=7, separator='_', algorithm=value) == 'one_two'
+
+
 def test_legacy_no_longer_selects_legacy_output():
     # 9.x legacy gave 'ab', 'ae-b', 'x41' and split the Hindi word at its marks.
     for text, options, expected in (
@@ -161,7 +170,7 @@ CLI_CASES = (
 )
 
 
-@pytest.mark.parametrize('value', ('legacy', 'modern', 'anything', ''))
+@pytest.mark.parametrize('value', ('legacy', 'modern', 'None', '', ' ', 'foobar', '42'))
 @pytest.mark.parametrize('args', CLI_CASES, ids=' '.join)
 def test_cli_flag_changes_nothing(args, value, capsys):
     flag = ['--algorithm', value]
