@@ -14,7 +14,6 @@ import warnings
 
 import pytest
 
-import slugify as package
 from slugify import slugify
 from slugify.__main__ import main, parse_args, slugify_params
 
@@ -161,8 +160,7 @@ def test_signature_keeps_the_argument_optional_and_keyword_only():
     assert parameter.default is None
 
 
-def test_legacy_code_and_type_alias_are_gone():
-    assert not hasattr(package, 'Algorithm')
+def test_legacy_code_is_gone():
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module('slugify._legacy')
 

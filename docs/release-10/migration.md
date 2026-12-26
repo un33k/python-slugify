@@ -47,7 +47,7 @@ Unicode mode keeps combining marks inside words, and iterators are read once.
 
 ## Also removed
 
-- The `Algorithm` type alias. Remove any import of it.
 - The private `slugify._legacy` module.
 
+Every public name from 9.2.1 can still be imported. The `Algorithm` type is kept only for that reason.
 `smart_truncate` is still public and behaves as it did in 9.x.

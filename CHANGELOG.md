@@ -4,7 +4,7 @@
 
 - **Breaking:** remove the legacy output pipeline. The rules 9.x called `modern` are now the only ones, so slugs from calls that relied on the default can change. To keep the old output, pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md).
 - `algorithm` and `--algorithm` are now no-ops: optional, accepted with any value, and answered with a warning (`DeprecationWarning` in Python, stderr on the command line). `algorithm='legacy'` no longer produces legacy output.
-- **Breaking:** remove the `Algorithm` type alias.
+- Every public name from 9.2.1 is still importable, including the now unused `Algorithm` type.
 - Decode `&apos;` like `&#39;`: `Tom&apos;s Diner` gives `tom-s-diner`, not `tom-apos-s-diner` (macl-p1, #229).
 - Decode HTML references once, so escaped references stay escaped: `&amp;#65;` gives `65`, not `a` (TULIP373, rangga-jakti, #223).
 - `max_length` no longer separates a letter from its combining marks: `தமிழ்` cut to 4 gives `தமி`, not `தமிழ`. A letter that does not fit with its marks is dropped (yuqiuchen123, #222; MoondaLunar, #224).

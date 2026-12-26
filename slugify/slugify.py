@@ -8,7 +8,7 @@ from html.entities import name2codepoint
 from importlib import import_module
 from typing import Literal
 
-__all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage']
+__all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage', 'Algorithm']
 
 
 # HTML 4 names, plus XML's fifth predefined entity, which HTML 4 lacks.
@@ -30,6 +30,8 @@ COMBINING_MARK_CATEGORIES = frozenset(('Mn', 'Mc'))
 
 Backend = Literal['auto', 'text-unidecode', 'unidecode', 'anyascii']
 ReplacementStage = Literal['both', 'pre', 'post']
+# Unused since 10.0.0; kept so that 9.x code importing it does not break.
+Algorithm = Literal['legacy', 'modern']
 
 
 def _numeric_reference(match: re.Match[str], digits: str, base: int) -> str:
