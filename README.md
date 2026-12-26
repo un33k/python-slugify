@@ -12,6 +12,13 @@ Unicode-aware slug generation for Python, with explicit transliteration choices.
 Legacy behavior remains the default; use `algorithm='modern'` for the latest rules.
 See the [migration guide](docs/release-9/migration.md) before changing persisted URLs or keys.
 
+> **Do not use python-slugify to generate keys.** We keep the default output backward
+> compatible, but a slug is a readable label, not a repeatable or two-way key. It cannot be
+> turned back into the original text, and different texts can produce the same slug. Modern
+> output can change as it improves, and so can transliteration backends.
+> Generate a slug once, store it, and use a separate unique ID as the key.
+> Never regenerate a slug to find existing data.
+
 Install **python-slugify**, import **slugify**. Other similarly named distributions are not this package.
 
 ```sh
@@ -71,7 +78,7 @@ There is no dependency-free installation extra in this release.
 
 Transliteration is not translation, language detection, or context-sensitive pronunciation.
 Backends produce different slugs: for example `影師嗎` becomes `ying-shi-ma` with text-unidecode/Unidecode,
-but `yingshima` with AnyASCII. Pin both this package and your explicitly chosen backend for stable persisted identifiers.
+but `yingshima` with AnyASCII. Pin both this package and your explicitly chosen backend for more consistent output, but still store slugs rather than regenerating them.
 
 ## API options
 
