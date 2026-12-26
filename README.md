@@ -181,11 +181,14 @@ about your application's obligations. Evaluate the actual versions, distribution
 
 ## Bugs and ideas
 
-Open an [issue](https://github.com/un33k/python-slugify/issues) with a concrete
-input and expected result. This project is issues first: we don't review
-unsolicited pull requests, because verifying a change against the frozen legacy
-output is the expensive part and it lands on the maintainer. If an issue is
-accepted, we'll fix it or welcome a pull request for it. See
+Issues are welcome and appreciated. Please open an
+[issue](https://github.com/un33k/python-slugify/issues) with a concrete input,
+the result you got, and the result you expected.
+
+AI has made pull requests quick and easy to raise, but each one still takes time
+and care to review, so pull requests are now limited to maintainers. If we agree
+on a change, [Dojo](https://heydojo.ai), which maintains this project on behalf
+of [@un33k](https://github.com/un33k), will write it. See
 [CONTRIBUTING](CONTRIBUTING.md).
 
 ## Sponsors
