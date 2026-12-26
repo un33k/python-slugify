@@ -88,7 +88,7 @@ slugify(
 )
 ```
 
-- `algorithm`: ignored. Any value is accepted so that calls written for 9.x keep running.
+- `algorithm`: ignored, with a `DeprecationWarning`. Any value is accepted so that calls written for 9.x keep running.
 - `text`: `str`, or UTF-8 `bytes`/`bytearray` (invalid bytes ignored). Other objects raise `TypeError`.
 - `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Both `x` and `X` hexadecimal prefixes are accepted. Decoding happens before transliteration, and invalid references are handled independently.
 - `max_length`: must be an `int`. Budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit.
@@ -138,7 +138,7 @@ Custom regexes and post replacements can intentionally introduce punctuation; do
 
 ## Command line
 
-`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--algorithm` is accepted but ignored.
+`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--algorithm` is accepted but ignored, with a warning on stderr.
 Use `--` before text when supplying multi-valued options:
 
 ```sh

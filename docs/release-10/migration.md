@@ -10,7 +10,10 @@ permanent default.
 - **You call `slugify()` without `algorithm`, or pass `'legacy'`:** some slugs can change. See below.
 - **You need the old output:** stay on 9.x with `python-slugify<10`.
 
-`algorithm` and `--algorithm` are accepted and ignored, with no warning, whatever the value.
+`algorithm` and `--algorithm` are accepted and ignored, whatever the value. Python calls emit a
+`DeprecationWarning`, which Python hides by default outside directly run code and test runners.
+The command line prints a one-line warning to stderr; the slug on stdout is unaffected.
+If your tests turn warnings into errors, remove the argument.
 **Passing `algorithm='legacy'` no longer gives legacy output.**
 
 Do not regenerate slugs you have already stored. Keep them, and use the new output for new records.

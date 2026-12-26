@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import unittest
+import warnings
 from unittest.mock import patch
 
 from slugify import slugify, smart_truncate
@@ -106,15 +107,25 @@ class ReleaseRegressionTests(unittest.TestCase):
                         main(['slugify', flag, value])
                         call.assert_called_once_with(**expected)
 
-    def test_algorithm_is_accepted_and_ignored(self):
-        for algorithm in ('legacy', 'modern', 'anything', None):
+    def test_algorithm_is_ignored_with_a_warning(self):
+        for algorithm in ('legacy', 'modern', 'anything'):
             with self.subTest(algorithm=algorithm):
-                self.assertEqual(slugify('a&#39;b', algorithm=algorithm), 'a-b')
+                with self.assertWarnsRegex(DeprecationWarning, 'python-slugify<10') as caught:
+                    self.assertEqual(slugify('a&#39;b', algorithm=algorithm), 'a-b')
+                self.assertEqual(caught.filename, __file__)  # Points at the caller.
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            self.assertEqual(slugify('a&#39;b'), 'a-b')
+            self.assertEqual(slugify('a&#39;b', algorithm=None), 'a-b')
         for args in ([], ['--algorithm', 'legacy'], ['--algorithm', 'modern'], ['--algorithm', 'anything']):
             with self.subTest(args=args):
                 result = subprocess.run([sys.executable, '-m', 'slugify', *args, 'a&#39;b'],
                                         check=True, capture_output=True, text=True)
-                self.assertEqual((result.stdout, result.stderr), ('a-b\n', ''))
+                self.assertEqual(result.stdout, 'a-b\n')
+                if args:
+                    self.assertIn('--algorithm is ignored', result.stderr)
+                else:
+                    self.assertEqual(result.stderr, '')
 
     def test_empty_and_whitespace(self):
         for text in ('', ' ', '\t\n', '\u2003\u00a0', '  \n\t  '):

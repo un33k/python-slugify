@@ -103,6 +103,10 @@ def main(argv: list[str] | None = None) -> None:
         argv = sys.argv
     args = parse_args(argv)
     params = slugify_params(args)
+    if hasattr(args, 'algorithm'):
+        # stderr only, so piped slugs stay clean.
+        print('slugify: warning: --algorithm is ignored since 10.0.0; '
+              'for the old legacy output, pin python-slugify<10', file=sys.stderr)
     try:
         print(slugify(**params))
     except KeyboardInterrupt:
