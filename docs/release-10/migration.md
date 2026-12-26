@@ -6,13 +6,15 @@ permanent default.
 
 ## Do I need to do anything?
 
-- **You already pass `algorithm='modern'`:** drop the argument. Output is the same as in 9.2.1 except for
-  the [three fixes below](#fixes-that-also-change-modern-output).
+- **You already pass `algorithm='modern'`:** drop the argument. The rules are those of 9.2.1 plus
+  the [fixes below](#fixes-that-also-change-modern-output).
 - **You call `slugify()` without `algorithm`, or pass `'legacy'`:** some slugs can change. See below.
 - **You need the old output:** stay on 9.x with `python-slugify<10`.
 
-`algorithm` and `--algorithm` are no-ops: any value is accepted and does nothing. Python calls emit a
-`DeprecationWarning`, which Python hides by default outside directly run code and test runners.
+`algorithm` and `--algorithm` are no-ops: any value is accepted and does nothing. In Python, any value
+other than `None` emits a `DeprecationWarning`, which Python hides by default outside directly run code
+and test runners. The argument is still keyword-only; its default is now `None` instead of `'legacy'`,
+which only code that inspects the signature will notice.
 The command line prints a one-line warning to stderr; the slug on stdout is unaffected.
 If your tests turn warnings into errors, remove the argument.
 **Passing `algorithm='legacy'` no longer gives legacy output.**
@@ -44,6 +46,7 @@ Unicode mode keeps combining marks inside words, and iterators are read once.
 | `Tom&apos;s Diner` | `tom-apos-s-diner` | `tom-s-diner` |
 | `&amp;#65;` (escaped, so it means the text `&#65;`) | `a` | `65` |
 | `தமிழ்`, allow_unicode, max_length 4 | `தமிழ` (a different letter) | `தமி` |
+| `a x bb`, post replacement of `x` with a zero-width joiner, max_length 3 | `a-` | `a` |
 
 ## Also removed
 

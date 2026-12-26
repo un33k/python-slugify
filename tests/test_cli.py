@@ -17,7 +17,12 @@ def test_version():
     assert (result.returncode, result.stdout, result.stderr) == (0, f'python-slugify {__version__}\n', '')
 
 
-@pytest.mark.parametrize('pattern', ('[', '(', '*a', '(?P<x'))
+@pytest.mark.parametrize('pattern', (
+    '[', '(', '*a', '(?P<x',
+    'a{4294967296}',  # OverflowError
+    'a{' + '9' * 5000 + '}',  # ValueError where integer strings are limited
+    '(' * 5000 + 'a' + ')' * 5000,  # RecursionError
+), ids=('set', 'group', 'repeat', 'name', 'overflow', 'digits', 'nesting'))
 def test_invalid_regex_is_a_usage_error(pattern):
     result = run('--regex-pattern', pattern, 'a b')
     assert (result.returncode, result.stdout) == (2, '')

@@ -26,6 +26,12 @@ def test_cut_drops_a_character_whose_marks_do_not_fit(text, limit, expected):
     assert slugify(text, allow_unicode=True, max_length=limit) == expected
 
 
+@pytest.mark.parametrize('joiner', ('\u200c', '\u200d'))
+def test_cut_at_a_joiner_only_word_leaves_no_trailing_separator(joiner):
+    # 9.2.1 emitted 'a-': the delimiter was kept although the word became empty.
+    assert slugify('a x bb', replacements=[('x', joiner)], replacement_stage='post', max_length=3) == 'a'
+
+
 @pytest.mark.parametrize('word', WORDS)
 def test_single_word_cut_is_the_longest_undamaged_prefix(word):
     whole = slugify(word, allow_unicode=True)

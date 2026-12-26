@@ -61,7 +61,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     if args.regex_pattern:
         try:
             re.compile(args.regex_pattern)
-        except re.error as error:
+        except (re.error, OverflowError, RecursionError, ValueError) as error:
+            # Beyond re.error, huge repeat counts and deep nesting raise the others.
             parser.error("argument --regex-pattern: invalid regular expression: {}".format(error))
 
     if args.replacements:

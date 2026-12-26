@@ -92,11 +92,16 @@ def assert_noop(value, make):
     return actual
 
 
+def assert_same_slug(value, make):
+    # Two identical exceptions must not pass for two identical slugs.
+    assert isinstance(assert_noop(value, make), str)
+
+
 @each_value
 def test_same_slug_across_the_option_matrix(value):
     for text, separator, limit, boundary, order, unicode, lowercase in itertools.product(
             TEXTS, ('-', '', '::'), (0, 3, 8), (False, True), (False, True), (False, True), (False, True)):
-        assert_noop(value, lambda: dict(
+        assert_same_slug(value, lambda: dict(
             text=text, separator=separator, max_length=limit, word_boundary=boundary,
             save_order=order, allow_unicode=unicode, lowercase=lowercase))
 
@@ -105,7 +110,7 @@ def test_same_slug_across_the_option_matrix(value):
 @pytest.mark.parametrize('make', OPTIONS.values(), ids=OPTIONS.keys())
 def test_same_slug_with_rules_and_iterators(value, make):
     for text in TEXTS:
-        assert_noop(value, lambda: dict(make(), text=text))
+        assert_same_slug(value, lambda: dict(make(), text=text))
 
 
 @each_value
@@ -120,7 +125,7 @@ def test_same_slug_for_every_installed_backend(backend):
     if backend != 'auto':
         pytest.importorskip(backend.replace('-', '_'))
     for value, text in itertools.product(VALUES.values(), TEXTS):
-        assert_noop(value, lambda: dict(text=text, backend=backend))
+        assert_same_slug(value, lambda: dict(text=text, backend=backend))
 
 
 def test_legacy_no_longer_selects_legacy_output():
