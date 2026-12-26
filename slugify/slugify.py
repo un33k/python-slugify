@@ -285,7 +285,7 @@ def slugify(
     fall back.
     """
     # Undocumented on purpose: older calls may still pass 'algorithm', which is
-    # silently ignored. Any other unknown name fails as it would without **kwargs.
+    # silently ignored. Any other unknown name is still a TypeError.
     kwargs.pop('algorithm', None)
     if kwargs:
         raise TypeError(f"slugify() got an unexpected keyword argument '{next(iter(kwargs))}'")

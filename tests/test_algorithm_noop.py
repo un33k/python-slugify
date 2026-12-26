@@ -159,6 +159,11 @@ def test_other_unknown_arguments_still_fail(extra):
         slugify('a b', seperator='_', **extra)
 
 
+def test_first_unknown_argument_is_reported_before_values_are_checked():
+    with pytest.raises(TypeError, match=r"^slugify\(\) got an unexpected keyword argument 'seperator'$"):
+        slugify('a b', algorithm='legacy', seperator='_', stopword=(), max_length='bad')
+
+
 def test_legacy_code_is_gone():
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module('slugify._legacy')
@@ -181,6 +186,22 @@ def test_cli_flag_changes_nothing(args, value, capsys):
     flagged = capsys.readouterr()
     assert flagged == plain
     assert plain.err == ''
+
+
+def test_cli_flag_accepts_a_value_that_looks_like_an_option(capsys):
+    main(['slugify', '--algorithm=--anything', 'a b'])
+    assert capsys.readouterr() == ('a-b\n', '')
+
+
+def test_cli_flag_without_a_value_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as raised:
+        main(['slugify', '--algorithm'])
+    assert raised.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    usage, error = captured.err.split('error:')
+    assert 'algorithm' not in usage
+    assert '--algorithm' in error
 
 
 def test_cli_process_is_identical_with_the_flag():
