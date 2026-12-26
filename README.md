@@ -188,6 +188,12 @@ output is the expensive part and it lands on the maintainer. If an issue is
 accepted, we'll fix it or welcome a pull request for it. See
 [CONTRIBUTING](CONTRIBUTING.md).
 
+## Past maintainers
+
+With thanks to the people who helped look after python-slugify over the years:
+[@Arian-Ott](https://github.com/Arian-Ott), [@jdevera](https://github.com/jdevera),
+[@mrezzamoradi](https://github.com/mrezzamoradi) and [@timi-ro](https://github.com/timi-ro).
+
 ## Sponsors
 
 [HeyDojo AI](https://heydojo.ai) — creator of [Dojo Workspace](https://heydojo.ai), your AI workspace for building, learning, and getting things done.
