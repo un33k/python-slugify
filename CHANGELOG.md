@@ -2,7 +2,7 @@
 
 ## 10.0.1
 
-- Remove the retired `algorithm` argument from the `slugify()` signature, the command line help and the README. Calls and commands that still pass it keep running as in 10.0.0. Slug output is unchanged.
+- Remove the retired `algorithm` argument from the `slugify()` signature, the command line help and the README. Calls and commands that still pass it keep running: any value is silently ignored, without the 10.0.0 warning. Slug output is unchanged.
 
 ## 10.0.0
 

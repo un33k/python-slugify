@@ -12,8 +12,7 @@ permanent default.
 - **You need the old output:** stay on 9.x with `python-slugify<10`.
 
 Old calls and commands that still pass `algorithm` keep running, but it does nothing: `'legacy'` no longer
-gives legacy output. Remove it when convenient. Until then you may see a warning, which only stops your
-code if you turn warnings into errors.
+gives legacy output. Remove it when convenient. Version 10.0.0 also showed a warning; later versions do not.
 
 Do not regenerate slugs you have already stored. Keep them, and use the new output for new records.
 

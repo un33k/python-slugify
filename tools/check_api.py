@@ -22,10 +22,9 @@ def check_goldens():
         assert slugify(text, **options) == expected, (text, options)
         # Calls written for 9.x keep running; the value has no effect.
         for algorithm in ('legacy', 'modern', 'anything'):
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter('always')
+            with warnings.catch_warnings():
+                warnings.simplefilter('error')
                 assert slugify(text, algorithm=algorithm, **options) == expected, (text, options, algorithm)
-            assert [w.category for w in caught] == [DeprecationWarning]
     assert slugify('a', replacements=iter([('a', 'aa')])) == 'aaaa'
     assert slugify('a b a b', stopwords=iter(['A', 'b']), lowercase=False) == 'a-a'
     assert 'algorithm' not in inspect.signature(slugify).parameters

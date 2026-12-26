@@ -8,8 +8,6 @@ Unicode-aware slug generation for Python, with explicit transliteration choices.
 
 ## Quickstart
 
-**Version 10 can produce different slugs than the 9.x default.** Need the old output? Pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md) before upgrading.
-
 > **Do not use python-slugify to generate keys.** A slug is a readable label, not a
 > repeatable or two-way key. It cannot be turned back into the original text, and different
 > texts can produce the same slug. Output can change between releases as it improves, and
@@ -101,7 +99,7 @@ slugify(
 - `backend`: select a backend from the table above. Ignored for transliteration in Unicode mode, but still validated.
 
 `smart_truncate(string, max_length=0, word_boundary=False, separator=' ', save_order=False)`
-is also public and unchanged from 9.x: `str.strip(separator)` strips a character set, an empty separator raises `ValueError` only on the word-boundary path (`word_boundary=True` and the string at least `max_length` long; otherwise it is a plain cut), zero is unlimited, and negative limits retain slicing semantics. `slugify` does not use it; its own `max_length` handling is separate.
+is also public: `str.strip(separator)` strips a character set, an empty separator raises `ValueError` only on the word-boundary path (`word_boundary=True` and the string at least `max_length` long; otherwise it is a plain cut), zero is unlimited, and negative limits retain slicing semantics. `slugify` does not use it; its own `max_length` handling is separate.
 
 ```python
 from slugify import slugify
@@ -160,8 +158,7 @@ tox
 
 The artifact check builds and installs both wheel and source archive in temporary environments outside the checkout.
 It never uploads or tags. Publishing requires a separate maintainer decision; there is no `setup.py publish` shortcut.
-See the [version 10 migration guide](docs/release-10/migration.md), [version 9 notes](docs/release-9/migration.md), [review and draft replies](docs/release-9/recent-review.md),
-and the [historical review](docs/release-9/historical-review.md). Please read
+Release history is in the [changelog](CHANGELOG.md). Please read
 [CONTRIBUTING](CONTRIBUTING.md) before proposing changes.
 
 ## Licensing

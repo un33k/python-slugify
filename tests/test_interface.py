@@ -30,7 +30,7 @@ def test_slugify_signature():
         ('lowercase', positional, True), ('replacements', positional, ()), ('allow_unicode', positional, False),
         ('replacement_stage', keyword, 'both'), ('backend', keyword, 'auto'),
         # Accepts the retired 9.x 'algorithm' argument without listing it.
-        ('removed', 'VAR_KEYWORD', inspect.Parameter.empty),
+        ('kwargs', 'VAR_KEYWORD', inspect.Parameter.empty),
     ]
 
 

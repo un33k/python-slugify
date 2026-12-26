@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 import unicodedata
-import warnings
 from collections.abc import Iterable
 from html.entities import name2codepoint
 from importlib import import_module
@@ -270,7 +269,7 @@ def slugify(
     *,
     replacement_stage: ReplacementStage = 'both',
     backend: Backend = 'auto',
-    **removed: object,
+    **kwargs: object,
 ) -> str:
     """Make a readable slug from text.
 
@@ -285,18 +284,11 @@ def slugify(
     installed Unidecode, falling back to text-unidecode; explicit choices do not
     fall back.
     """
-    # Undocumented on purpose: 9.x calls may still pass 'algorithm', which does
-    # nothing. Any other unknown name fails as it would without **removed.
-    algorithm = removed.pop('algorithm', None)
-    if removed:
-        raise TypeError(f"slugify() got an unexpected keyword argument '{next(iter(removed))}'")
-    if algorithm is not None:
-        # DeprecationWarning is the category Python hides from end users by default.
-        warnings.warn(
-            "The legacy algorithm was removed in python-slugify 10.0.0; "
-            "'algorithm' is a no-op and can be dropped. "
-            "For the old output, pin python-slugify<10.",
-            DeprecationWarning, stacklevel=2)
+    # Undocumented on purpose: older calls may still pass 'algorithm', which is
+    # silently ignored. Any other unknown name fails as it would without **kwargs.
+    kwargs.pop('algorithm', None)
+    if kwargs:
+        raise TypeError(f"slugify() got an unexpected keyword argument '{next(iter(kwargs))}'")
     # bool is an int subclass, so max_length=True would silently mean 1.
     if isinstance(max_length, bool) or not isinstance(max_length, int):
         raise TypeError(f"max_length must be an int, not {type(max_length).__name__}")

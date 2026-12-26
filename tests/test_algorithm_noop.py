@@ -1,4 +1,4 @@
-"""Prove that the retired ``algorithm`` argument is a no-op apart from its warning.
+"""Prove that the retired ``algorithm`` argument is a silent no-op.
 
 Each call is compared with the same call without the argument: same slug, or
 same exception type and message. Options are built by factories because
@@ -35,7 +35,7 @@ class Hostile:
 VALUES = {
     'legacy': 'legacy', 'modern': 'modern', 'unknown': 'anything', 'uppercase': 'LEGACY',
     'empty': '', 'zero': 0, 'false': False, 'true': True, 'bytes': b'legacy',
-    'list': [], 'nan': float('nan'), 'object': object(), 'hostile': Hostile(),
+    'none': None, 'list': [], 'nan': float('nan'), 'object': object(), 'hostile': Hostile(),
 }
 
 # The first group is where 9.x legacy and modern output differed.
@@ -87,8 +87,7 @@ def assert_noop(value, make):
     expected, silent = outcome(**make())
     actual, caught = outcome(**make(), algorithm=value)
     assert actual == expected
-    assert silent == []
-    assert [item.category for item in caught] == [DeprecationWarning]
+    assert silent == caught == []
     return actual
 
 
@@ -136,29 +135,6 @@ def test_legacy_no_longer_selects_legacy_output():
         assert outcome(text=text, algorithm='legacy', **options)[0] == expected
 
 
-def test_warning_is_actionable_and_points_at_the_caller():
-    with pytest.warns(DeprecationWarning) as caught:
-        slugify('a', algorithm='legacy')
-    assert len(caught) == 1
-    message = str(caught[0].message)
-    for part in ('removed in python-slugify 10.0.0', 'no-op', 'python-slugify<10'):
-        assert part in message
-    assert caught[0].filename == __file__
-
-
-def test_no_warning_without_the_argument_or_with_its_default():
-    with warnings.catch_warnings():
-        warnings.simplefilter('error')
-        assert slugify('a b') == slugify('a b', algorithm=None) == 'a-b'
-
-
-def test_warnings_as_errors_is_the_documented_exception():
-    with warnings.catch_warnings():
-        warnings.simplefilter('error')
-        with pytest.raises(DeprecationWarning):
-            slugify('a b', algorithm='modern')
-
-
 def test_argument_is_not_advertised(capsys):
     assert 'algorithm' not in inspect.signature(slugify).parameters
     assert 'algorithm' not in slugify.__doc__
@@ -187,25 +163,22 @@ CLI_CASES = (
 
 @pytest.mark.parametrize('value', ('legacy', 'modern', 'anything', ''))
 @pytest.mark.parametrize('args', CLI_CASES, ids=' '.join)
-def test_cli_flag_changes_only_stderr(args, value, capsys):
+def test_cli_flag_changes_nothing(args, value, capsys):
     flag = ['--algorithm', value]
     assert slugify_params(parse_args(['slugify', *flag, *args])) == slugify_params(parse_args(['slugify', *args]))
     main(['slugify', *args])
     plain = capsys.readouterr()
     main(['slugify', *flag, *args])
     flagged = capsys.readouterr()
-    assert flagged.out == plain.out
+    assert flagged == plain
     assert plain.err == ''
-    assert flagged.err.count('\n') == 1
-    assert '--algorithm is a no-op' in flagged.err
 
 
-def test_cli_process_keeps_stdout_and_exit_status():
+def test_cli_process_is_identical_with_the_flag():
     def run(*args):
         return subprocess.run([sys.executable, '-m', 'slugify', *args, 'a&#39;b'],
                               capture_output=True, text=True)
 
     plain, flagged = run(), run('--algorithm', 'legacy')
     assert (plain.returncode, plain.stdout, plain.stderr) == (0, 'a-b\n', '')
-    assert (flagged.returncode, flagged.stdout) == (0, 'a-b\n')
-    assert '--algorithm is a no-op' in flagged.stderr
+    assert (flagged.returncode, flagged.stdout, flagged.stderr) == (0, 'a-b\n', '')

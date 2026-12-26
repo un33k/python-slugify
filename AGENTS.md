@@ -10,7 +10,7 @@ This is the single, top-level agent guidance file for this repository.
 ## Compatibility comes first
 
 - Since 10.0.0 there is one algorithm. The legacy pipeline was removed by maintainer decision; do not reintroduce it. Users who need the old output pin `python-slugify<10`.
-- `algorithm` and `--algorithm` are accepted with any value and ignored, with a `DeprecationWarning` for any value other than `None` (Python) or a stderr line (CLI). Do not make them required, validate them, or give them meaning again. Do not advertise them: keep them out of the signature, docstring, `--help` and README.
+- `algorithm` and `--algorithm` are accepted with any value and silently ignored, without a warning. Do not make them required, validate them, or give them meaning again. Do not advertise them: keep them out of the signature, docstring, `--help` and README.
 - Slug output may improve between releases. Slugs are labels, not keys. List every output change in `CHANGELOG.md` with an example, and compare against the previous release using identical transliteration backends/dependency versions.
 - `tests/test_slugify.py` is the original upstream suite. Change an expectation there only for an intended, documented output change.
 - Preserve the public `smart_truncate` contract. `slugify` uses separate internal truncation; do not silently apply its semantics to the public helper.
