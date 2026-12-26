@@ -8,8 +8,7 @@ Unicode-aware slug generation for Python, with explicit transliteration choices.
 
 ## Quickstart
 
-**Version 10 has one algorithm.** The legacy output pipeline was removed, and `algorithm` is now a no-op.
-Need the old output? Pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md) before upgrading.
+**Version 10 can produce different slugs than the 9.x default.** Need the old output? Pin `python-slugify<10`. See the [migration guide](docs/release-10/migration.md) before upgrading.
 
 > **Do not use python-slugify to generate keys.** A slug is a readable label, not a
 > repeatable or two-way key. It cannot be turned back into the original text, and different
@@ -84,11 +83,9 @@ slugify(
     max_length=0, word_boundary=False, separator='-', save_order=False,
     stopwords=(), regex_pattern=None, lowercase=True, replacements=(),
     allow_unicode=False, *, replacement_stage='both', backend='auto',
-    algorithm=None,
 )
 ```
 
-- `algorithm`: a no-op since 10.0.0. Any value is accepted, and any value other than `None` emits a `DeprecationWarning`, so that calls written for 9.x keep running.
 - `text`: `str`, or UTF-8 `bytes`/`bytearray` (invalid bytes ignored). Other objects raise `TypeError`.
 - `entities`, `decimal`, `hexadecimal`: independently decode named HTML entities, decimal references, and hexadecimal references. Both `x` and `X` hexadecimal prefixes are accepted. Decoding happens once, before transliteration, so escaped references such as `&amp;#65;` stay escaped. Invalid references are handled independently. Named entities are the HTML 4 set plus `&apos;`.
 - `max_length`: must be an `int`. Budgets final Python characters, including emitted delimiters. Nonpositive means unlimited for slugify; this is not a byte or grapheme limit. A cut never separates a letter from its combining marks (Unicode Mn/Mc): a letter that does not fit with its marks is dropped, so a very small limit can give an empty slug.
@@ -141,7 +138,7 @@ Custom regexes and post replacements can intentionally introduce punctuation; do
 
 ## Command line
 
-`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--version` prints the installed version. `--algorithm` is a no-op that prints a warning to stderr.
+`slugify --help` and `python -m slugify --help` describe all options, including `--backend` and `--replacement-stage`. `--version` prints the installed version.
 Use `--` before text when supplying multi-valued options:
 
 ```sh

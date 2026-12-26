@@ -28,8 +28,7 @@ def check_goldens():
             assert [w.category for w in caught] == [DeprecationWarning]
     assert slugify('a', replacements=iter([('a', 'aa')])) == 'aaaa'
     assert slugify('a b a b', stopwords=iter(['A', 'b']), lowercase=False) == 'a-a'
-    parameter = inspect.signature(slugify).parameters['algorithm']
-    assert parameter.kind == inspect.Parameter.KEYWORD_ONLY and parameter.default is None
+    assert 'algorithm' not in inspect.signature(slugify).parameters
 
 
 if __name__ == '__main__':

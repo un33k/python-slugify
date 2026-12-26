@@ -270,7 +270,7 @@ def slugify(
     *,
     replacement_stage: ReplacementStage = 'both',
     backend: Backend = 'auto',
-    algorithm: object = None,
+    **removed: object,
 ) -> str:
     """Make a readable slug from text.
 
@@ -284,11 +284,14 @@ def slugify(
     allow_unicode uses NFKC without transliteration. backend='auto' prefers
     installed Unidecode, falling back to text-unidecode; explicit choices do not
     fall back.
-    algorithm is a no-op: the choice was removed in 10.0.0. It is accepted so
-    that 9.x calls keep running; any value other than None emits a warning.
     """
-    # DeprecationWarning is the category Python hides from end users by default.
+    # Undocumented on purpose: 9.x calls may still pass 'algorithm', which does
+    # nothing. Any other unknown name fails as it would without **removed.
+    algorithm = removed.pop('algorithm', None)
+    if removed:
+        raise TypeError(f"slugify() got an unexpected keyword argument '{next(iter(removed))}'")
     if algorithm is not None:
+        # DeprecationWarning is the category Python hides from end users by default.
         warnings.warn(
             "The legacy algorithm was removed in python-slugify 10.0.0; "
             "'algorithm' is a no-op and can be dropped. "

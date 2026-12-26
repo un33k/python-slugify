@@ -159,10 +159,19 @@ def test_warnings_as_errors_is_the_documented_exception():
             slugify('a b', algorithm='modern')
 
 
-def test_signature_keeps_the_argument_optional_and_keyword_only():
-    parameter = inspect.signature(slugify).parameters['algorithm']
-    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
-    assert parameter.default is None
+def test_argument_is_not_advertised(capsys):
+    assert 'algorithm' not in inspect.signature(slugify).parameters
+    assert 'algorithm' not in slugify.__doc__
+    with pytest.raises(SystemExit) as raised:
+        parse_args(['slugify', '--help'])
+    assert raised.value.code == 0
+    assert 'algorithm' not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('extra', ({}, {'algorithm': 'legacy'}))
+def test_other_unknown_arguments_still_fail(extra):
+    with pytest.raises(TypeError, match=r"^slugify\(\) got an unexpected keyword argument 'seperator'$"):
+        slugify('a b', seperator='_', **extra)
 
 
 def test_legacy_code_is_gone():

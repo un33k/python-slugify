@@ -47,8 +47,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--allow-unicode", action='store_true', default=False,
                         help="Allow unicode characters")
 
-    parser.add_argument('--algorithm', default=argparse.SUPPRESS,
-                        help='No-op; accepted so that 9.x commands keep running')
+    # Hidden no-op, accepted so that 9.x commands keep running.
+    parser.add_argument('--algorithm', default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     parser.add_argument('--backend', choices=('auto', 'text-unidecode', 'unidecode', 'anyascii'),
                         default=argparse.SUPPRESS,
                         help='Transliteration backend (auto prefers Unidecode when installed)')
