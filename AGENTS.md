@@ -9,10 +9,11 @@ This is the single, top-level agent guidance file for this repository.
 
 ## Compatibility comes first
 
-- We do not change legacy architecture. Legacy stays in the past: its behavior, output pipeline, and code paths are frozen and must not be altered, refactored, "improved", or "fixed". The frozen legacy implementation lives in its own module (`slugify/_legacy.py`); any change to that file that alters legacy output is rejected on principle. The only permitted changes to legacy are those that do not alter its behavior at all (verified against the frozen baseline). All new work targets the explicit `algorithm='modern'` opt-in.
-- Many deployed sites depend on exact slug output. Existing calls must retain legacy behavior: `algorithm='legacy'` is the permanent default. Output-changing improvements require explicit `algorithm='modern'` opt-in; do not silently switch the default in a future release.
-- Preserve the original upstream legacy test suite unchanged. It lives frozen at `tests/test_legacy.py` (the original `test.py`, contents unchanged), mirroring the frozen `slugify/_legacy.py` code split. Add new/modern coverage in separate files under `tests/` (e.g. `tests/test_release.py`); keep legacy and modern test coverage separate and do not edit the legacy suite. Compare default and explicit legacy behavior against the frozen baseline using identical transliteration backends/dependency versions.
-- Preserve the public `smart_truncate` contract. Modern slug generation uses separate internal handling; do not silently apply its semantics to old helper calls.
+- Since 10.0.0 there is one algorithm. The legacy pipeline was removed by maintainer decision; do not reintroduce it. Users who need the old output pin `python-slugify<10`.
+- `algorithm` and `--algorithm` are accepted with any value and ignored, without a warning. Do not make them required, validate them, or give them meaning again.
+- Slug output may improve between releases. Slugs are labels, not keys. List every output change in `CHANGELOG.md` with an example, and compare against the previous release using identical transliteration backends/dependency versions.
+- `tests/test_slugify.py` is the original upstream suite. Change an expectation there only for an intended, documented output change.
+- Preserve the public `smart_truncate` contract. `slugify` uses separate internal truncation; do not silently apply its semantics to the public helper.
 - Keep existing stored URLs/keys unchanged. Applications own migration, aliases, redirects and collision detection. Slug generation cannot automatically know which URL exists in a database.
 - Passing tests establishes tested behavior, not universal compatibility. Report concrete gaps honestly. The CLI regex-forwarding correction is a documented intentional exception to old CLI behavior.
 
@@ -29,7 +30,7 @@ This is the single, top-level agent guidance file for this repository.
 ## Validation and releases
 
 - Default upstream branch is `master`, not `main`.
-- Run the unchanged legacy suite, separate release/differential checks, supported interpreter/backend tox matrix, typing/style checks, and wheel/sdist artifact validation before releases. Record actual platform and dependency coverage; never infer untested results.
+- Run the full test suite, a comparison against the previous release, supported interpreter/backend tox matrix, typing/style checks, and wheel/sdist artifact validation before releases. Record actual platform and dependency coverage; never infer untested results.
 - Use `tools/check_dist.py` for isolated build/artifact checks. Use build/Twine, not a `setup.py publish` shortcut.
 - User prefers plain release versions (for example `9.0.0`), not an unsolicited `.dev0` suffix. A version string is not evidence of publication.
 - Publishing, pushing, PR creation/closure, merges and tags require applicable explicit user authorization. Publishing to PyPI does not authorize a GitHub release or tag. A user authorization to push a branch is not authorization to merge it.

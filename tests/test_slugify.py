@@ -98,7 +98,7 @@ class TestSlugify(unittest.TestCase):
     def test_multi_character_separator(self):
         txt = 'jaja---lol-méméméoo--a'
         r = slugify(txt, max_length=20, word_boundary=True, separator="ZZZZZZ")
-        self.assertEqual(r, "jajaZZZZZZlolZZZZZZmememeooZZZZZZa")
+        self.assertEqual(r, "jajaZZZZZZlolZZZZZZa")
 
     def test_save_order(self):
         txt = 'one two three four five'
@@ -324,7 +324,7 @@ class TestSlugifyUnicode(unittest.TestCase):
     def test_multi_character_separator(self):
         txt = 'jaja---lol-méméméoo--a'
         r = slugify(txt, allow_unicode=True, max_length=20, word_boundary=True, separator="ZZZZZZ")
-        self.assertEqual(r, "jajaZZZZZZlolZZZZZZméméméooZZZZZZa")
+        self.assertEqual(r, "jajaZZZZZZlolZZZZZZa")
 
     def test_save_order(self):
         txt = 'one two three four five'

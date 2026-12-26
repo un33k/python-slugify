@@ -25,6 +25,5 @@ slugify("...")
 - python-slugify:
 - Python:
 - Transliteration backend (`text-unidecode`, `Unidecode`, or `anyascii`):
-- Algorithm: default (`legacy`) or `algorithm='modern'`:
 
 **Does this affect slugs you have already stored?**

@@ -1,4 +1,4 @@
-"""CLI entry-point contracts without changing frozen slug algorithms."""
+"""CLI entry-point contracts."""
 import importlib
 import sys
 from unittest.mock import patch

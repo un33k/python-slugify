@@ -7,7 +7,7 @@ from slugify.slugify import _replace_disallowed_unicode
 
 
 def modern(text, **kwargs):
-    return slugify(text, allow_unicode=True, algorithm='modern', **kwargs)
+    return slugify(text, allow_unicode=True, **kwargs)
 
 
 class ModernCombiningMarkTests(unittest.TestCase):
@@ -47,8 +47,8 @@ class ModernCombiningMarkTests(unittest.TestCase):
     def test_hard_cut_does_not_end_with_a_joiner(self):
         self.assertEqual(modern('ශ්\u200dරී', max_length=2), 'ශ්')
 
-    def test_legacy_default_is_unchanged(self):
-        self.assertEqual(slugify('नमस्ते दुनिया', allow_unicode=True), 'नमस-त-द-न-य')
+    def test_default_call_keeps_words_whole(self):
+        self.assertEqual(slugify('नमस्ते दुनिया', allow_unicode=True), 'नमस्ते-दुनिया')
 
     def test_custom_regex_pattern_is_unchanged(self):
         self.assertEqual(modern('नमस्ते', regex_pattern=r'[\W_]+'), 'नमस-त')

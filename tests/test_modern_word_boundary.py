@@ -18,7 +18,7 @@ class ModernWordBoundaryTests(unittest.TestCase):
                 with self.subTest(replacement=replacement, separator=separator,
                                   limit=limit, save_order=save_order):
                     actual = slugify(
-                        'value', algorithm='modern', allow_unicode=True,
+                        'value', allow_unicode=True,
                         replacements=[('value', replacement)],
                         replacement_stage='post', separator=separator,
                         max_length=limit, word_boundary=True,
@@ -30,10 +30,10 @@ class ModernWordBoundaryTests(unittest.TestCase):
         for separator in ('-', '::', ''):
             with self.subTest(separator=separator):
                 actual = slugify(
-                    'oversized a b', algorithm='modern', allow_unicode=True,
+                    'oversized a b', allow_unicode=True,
                     separator=separator, max_length=2 + len(separator),
                     word_boundary=True)
                 self.assertEqual(actual, separator.join(('a', 'b')))
         self.assertEqual(slugify(
-            'oversized a b', algorithm='modern', max_length=3,
+            'oversized a b', max_length=3,
             word_boundary=True, save_order=True), 'ove')

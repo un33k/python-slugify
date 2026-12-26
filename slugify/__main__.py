@@ -41,10 +41,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--allow-unicode", action='store_true', default=False,
                         help="Allow unicode characters")
 
-    parser.add_argument('--algorithm', choices=('legacy', 'modern'), default=argparse.SUPPRESS,
-                        help='Slug algorithm (legacy default; modern explicitly opts into changed output)')
+    parser.add_argument('--algorithm', default=argparse.SUPPRESS,
+                        help='Ignored; accepted so that 9.x commands keep running')
     parser.add_argument('--backend', choices=('auto', 'text-unidecode', 'unidecode', 'anyascii'),
-                        default=argparse.SUPPRESS, help='Transliteration backend (auto preserves legacy preference)')
+                        default=argparse.SUPPRESS,
+                        help='Transliteration backend (auto prefers Unidecode when installed)')
     parser.add_argument('--replacement-stage', choices=('both', 'pre', 'post'), default=argparse.SUPPRESS,
                         help='Apply replacement rules before, after, or both sides of cleanup')
 
@@ -88,7 +89,7 @@ def slugify_params(args: argparse.Namespace) -> dict[str, Any]:
         allow_unicode=args.allow_unicode
     )
     # Preserve historical parameter shape; omitted options use the API defaults.
-    for option in ('algorithm', 'backend', 'replacement_stage'):
+    for option in ('backend', 'replacement_stage'):
         if hasattr(args, option):
             params[option] = getattr(args, option)
     if args.regex_pattern is not None:

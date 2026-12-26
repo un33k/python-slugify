@@ -7,14 +7,12 @@ from html.entities import name2codepoint
 from importlib import import_module
 from typing import Literal
 
-from ._legacy import slugify as _legacy_slugify, smart_truncate
-
-__all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage', 'Algorithm']
+__all__ = ['slugify', 'smart_truncate', 'Backend', 'ReplacementStage']
 
 
 CHAR_ENTITY_PATTERN = re.compile(r'&(%s);' % '|'.join(name2codepoint))
 DECIMAL_PATTERN = re.compile(r'&#(\d+);')
-MODERN_HEX_PATTERN = re.compile(r'&#[xX]([\da-fA-F]+);')
+HEX_PATTERN = re.compile(r'&#[xX]([\da-fA-F]+);')
 QUOTE_PATTERN = re.compile(r"[']+")
 DISALLOWED_CHARS_PATTERN = re.compile(r'[^-a-zA-Z0-9]+')
 DISALLOWED_UNICODE_CHARS_PATTERN = re.compile(r'[\W_]+')
@@ -30,7 +28,6 @@ COMBINING_MARK_CATEGORIES = frozenset(('Mn', 'Mc'))
 
 Backend = Literal['auto', 'text-unidecode', 'unidecode', 'anyascii']
 ReplacementStage = Literal['both', 'pre', 'post']
-Algorithm = Literal['legacy', 'modern']
 
 
 def _numeric_reference(match: re.Match[str], base: int) -> str:
@@ -50,7 +47,7 @@ def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool
     if decimal:
         text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)
     if hexadecimal:
-        text = MODERN_HEX_PATTERN.sub(lambda m: _numeric_reference(m, 16), text)
+        text = HEX_PATTERN.sub(lambda m: _numeric_reference(m, 16), text)
     return text
 
 
@@ -80,7 +77,7 @@ def _is_combining_mark(char: str) -> bool:
 
 
 def _replace_disallowed_unicode(text: str) -> str:
-    """Modern Unicode-mode filter: [\\W_]+ -> '-', but keep words whole.
+    """Unicode-mode filter: [\\W_]+ -> '-', but keep words whole.
 
     A combining mark is a word character when it continues a word; a ZWNJ/ZWJ
     is kept only between word parts. Identical to the plain [\\W_]+ filter
@@ -106,7 +103,46 @@ def _replace_disallowed_unicode(text: str) -> str:
     return ''.join(chars)
 
 
-def _modern_truncate(text: str, max_length: int, word_boundary: bool, separator: str, save_order: bool) -> str:
+def smart_truncate(
+    string: str,
+    max_length: int = 0,
+    word_boundary: bool = False,
+    separator: str = " ",
+    save_order: bool = False,
+) -> str:
+    """Public truncation helper, independent of slugify's own length handling.
+
+    separator is stripped as a character set. Zero means unlimited; negative
+    limits follow Python slicing. An empty separator raises ValueError only on
+    the word-boundary path (word_boundary=True and the string at least
+    max_length long); otherwise it is a plain cut.
+    """
+    string = string.strip(separator)
+    if not max_length:
+        return string
+    if len(string) < max_length:
+        return string
+    if not word_boundary:
+        return string[:max_length].strip(separator)
+    if separator not in string:
+        return string[:max_length]
+    truncated = ''
+    for word in string.split(separator):
+        if word:
+            next_len = len(truncated) + len(word)
+            if next_len < max_length:
+                truncated += '{}{}'.format(word, separator)
+            elif next_len == max_length:
+                truncated += '{}'.format(word)
+                break
+            elif save_order:
+                break
+    if not truncated:
+        truncated = string[:max_length]
+    return truncated.strip(separator)
+
+
+def _truncate(text: str, max_length: int, word_boundary: bool, separator: str, save_order: bool) -> str:
     """Budget internal dash-separated tokens before mapping output delimiters.
 
     Output delimiters may also occur in words; never strip or split emitted text.
@@ -175,25 +211,40 @@ def _custom_regex(regex_pattern: re.Pattern[str] | str | None) -> re.Pattern[str
     return regex_pattern
 
 
-def _modern_slugify(
+def slugify(
     text: str | bytes | bytearray,
-    entities: bool,
-    decimal: bool,
-    hexadecimal: bool,
-    max_length: int,
-    word_boundary: bool,
-    separator: str,
-    save_order: bool,
-    stopwords: Iterable[str],
-    regex_pattern: re.Pattern[str] | str | None,
-    lowercase: bool,
-    replacements: Iterable[Iterable[str]],
-    allow_unicode: bool,
-    replacement_stage: ReplacementStage,
-    backend: Backend,
+    entities: bool = True,
+    decimal: bool = True,
+    hexadecimal: bool = True,
+    max_length: int = 0,
+    word_boundary: bool = False,
+    separator: str = DEFAULT_SEPARATOR,
+    save_order: bool = False,
+    stopwords: Iterable[str] = (),
+    regex_pattern: re.Pattern[str] | str | None = None,
+    lowercase: bool = True,
+    replacements: Iterable[Iterable[str]] = (),
+    allow_unicode: bool = False,
+    *,
+    replacement_stage: ReplacementStage = 'both',
+    backend: Backend = 'auto',
+    algorithm: object = None,
 ) -> str:
-    # bool is an int subclass: legacy silently treats max_length=True as 1.
-    # Modern rejects it, and a non-str separator, up front.
+    """Make a readable slug from text.
+
+    Bytes and bytearray are decoded as UTF-8, ignoring invalid bytes.
+    max_length limits emitted characters, including separators; nonpositive
+    means unlimited.
+    replacements are ordered literal rules, before and after cleanup by default;
+    replacement_stage selects 'pre', 'post' or 'both'. Post rules are unfiltered.
+    regex_pattern matches disallowed characters. An empty string or empty
+    compiled pattern keeps the default filter. stopwords match internal words.
+    allow_unicode uses NFKC without transliteration. backend='auto' prefers
+    installed Unidecode, falling back to text-unidecode; explicit choices do not
+    fall back.
+    algorithm is ignored. It is accepted so that 9.x calls keep running.
+    """
+    # bool is an int subclass, so max_length=True would silently mean 1.
     if isinstance(max_length, bool) or not isinstance(max_length, int):
         raise TypeError(f"max_length must be an int, not {type(max_length).__name__}")
     if not isinstance(separator, str):
@@ -240,52 +291,4 @@ def _modern_slugify(
         for old, new in rules:
             text = text.replace(old, new)
 
-    return _modern_truncate(text, max_length, word_boundary, separator, save_order)
-
-
-def slugify(
-    text: str | bytes | bytearray,
-    entities: bool = True,
-    decimal: bool = True,
-    hexadecimal: bool = True,
-    max_length: int = 0,
-    word_boundary: bool = False,
-    separator: str = DEFAULT_SEPARATOR,
-    save_order: bool = False,
-    stopwords: Iterable[str] = (),
-    regex_pattern: re.Pattern[str] | str | None = None,
-    lowercase: bool = True,
-    replacements: Iterable[Iterable[str]] = (),
-    allow_unicode: bool = False,
-    *,
-    replacement_stage: ReplacementStage = 'both',
-    backend: Backend = 'auto',
-    algorithm: Algorithm = 'legacy',
-) -> str:
-    """Make a slug with the legacy output pipeline by default, permanently.
-
-    algorithm='legacy' (the default) dispatches to the frozen legacy pipeline in
-    slugify._legacy, which must never change. algorithm='modern' opts into early
-    entity decoding, reusable iterator rules, stable stopword membership, a final
-    emitted-character length budget, and up-front argument type validation.
-    Bytes and bytearray are decoded as UTF-8, ignoring invalid bytes.
-    replacements are ordered literal rules, before and after cleanup by default;
-    replacement_stage selects 'pre', 'post' or 'both'. Post rules are unfiltered.
-    regex_pattern matches disallowed characters. An empty string, or on modern an
-    empty compiled pattern, keeps the default filter. stopwords match internal words.
-    allow_unicode uses NFKC without transliteration. backend='auto' prefers
-    installed Unidecode, falling back to text-unidecode; explicit choices do not
-    fall back. All new controls are keyword-only.
-    """
-    if algorithm not in ('legacy', 'modern'):
-        raise ValueError("algorithm must be 'legacy' or 'modern'")
-    if algorithm == 'legacy':
-        return _legacy_slugify(
-            text, entities, decimal, hexadecimal, max_length, word_boundary,
-            separator, save_order, stopwords, regex_pattern, lowercase,
-            replacements, allow_unicode,
-            replacement_stage=replacement_stage, backend=backend)
-    return _modern_slugify(
-        text, entities, decimal, hexadecimal, max_length, word_boundary,
-        separator, save_order, stopwords, regex_pattern, lowercase,
-        replacements, allow_unicode, replacement_stage, backend)
+    return _truncate(text, max_length, word_boundary, separator, save_order)
