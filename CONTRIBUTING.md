@@ -4,24 +4,20 @@ Thanks for wanting to help. This project keeps contributions simple on purpose.
 
 ## Issues first
 
-**Open an issue before writing code.** We do not review unsolicited pull requests.
+**Issues are welcome and appreciated.** They are the best way to help.
 
-A pull request costs almost nothing to produce now, but verifying one is the
-expensive part, and that cost falls on the maintainer. python-slugify also has a
-hard compatibility promise: the default `legacy` output must never change,
-because deployed sites depend on the exact slugs it has already produced. Every
-proposed change has to be checked against that promise, which takes real time.
-
-So the order is:
+AI has made pull requests quick and easy to raise, but each one still takes time
+and care to review, so pull requests are now limited to maintainers. This applies
+to every kind of change, including docs and tests.
 
 1. **Open an issue.** Describe a real problem you ran into. Include the input,
    what you got, what you expected, and the versions involved.
-2. **Wait for a decision.** If we agree it needs fixing, we'll say so on the
-   issue. Then a pull request is welcome, or we'll fix it ourselves.
+2. **We take it from there.** If we agree on a change, [Dojo](https://heydojo.ai),
+   which maintains this project on behalf of
+   [@un33k](https://github.com/un33k), will write it.
 
-A pull request with no linked, agreed issue will be closed with thanks. That is
-not a judgment on the code — good work has been turned away for this reason
-alone. Security fixes are the one exception.
+**Found a security problem?** Please don't post the details publicly. Open an
+issue that only asks for a private contact, and we'll follow up.
 
 ## What makes an issue easy to act on
 
@@ -32,7 +28,7 @@ alone. Security fixes are the one exception.
   `algorithm='modern'`.
 - Whether it affects slugs you have already stored.
 
-## If your pull request was agreed
+## For maintainers
 
 - Branch off `master` and open the pull request against `master`.
 - Link the issue, and keep the change as small as the fix allows.
